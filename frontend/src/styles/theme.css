@@ -1,0 +1,11 @@
+:root {
+  --cx-gold: #C6A15B;
+  --cx-gold-muted: #D5B374;
+  --cx-bronze: #795020;
+  --cx-ivory: #FAF7F2;
+  --cx-charcoal: #171717;
+  --cx-white: #FFFFFF;
+  --cx-beige: #EDE5D8;
+  --cx-font-heading: 'Playfair Display', Georgia, serif;
+  --cx-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}

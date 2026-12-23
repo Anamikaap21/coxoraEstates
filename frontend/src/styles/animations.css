@@ -1,0 +1,70 @@
+@keyframes cx-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes cx-kenburns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1%, -0.5%, 0);
+  }
+}
+
+@keyframes cx-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.cx-skeleton {
+  background: linear-gradient(90deg, #ede5d8 25%, #faf7f2 50%, #ede5d8 75%);
+  background-size: 200% 100%;
+  animation: cx-shimmer 1.6s infinite linear;
+}
+
+.cx-kenburns-active {
+  animation: cx-kenburns 8.5s ease-out forwards;
+}
+
+.cx-whatsapp-ring::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid rgba(30, 142, 90, 0.65);
+  animation: cx-pulse-ring 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .cx-skeleton,
+  .cx-kenburns-active,
+  .cx-whatsapp-ring::before {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

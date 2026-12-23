@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--cx-font-body);
+    color: var(--cx-charcoal);
+    background-color: var(--cx-ivory);
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--cx-font-heading);
+  }
+}
+
+@layer components {
+  .cx-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .cx-card {
+    @apply rounded-xl border border-beige bg-white shadow-sm transition-all duration-300;
+  }
+
+  .cx-input {
+    @apply w-full rounded-lg border border-beige bg-white px-3.5 py-2.5 text-sm text-charcoal placeholder:text-neutral-400 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/25 disabled:bg-ivory disabled:text-neutral-500;
+  }
+
+  .cx-label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-bronze;
+  }
+
+  /* Scoped full-viewport admin shell with 100vh fallback + 100dvh */
+  .cx-admin-shell {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .cx-modal-panel {
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+  }
+
+  .cx-modal-body {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Seamless directional warm-ivory gradient for hero & banner text contrast without dark shading or boxed blur */
+  .cx-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 252, 245, 0.94) 0%,
+      rgba(255, 252, 245, 0.8) 52%,
+      rgba(255, 252, 245, 0.25) 82%,
+      rgba(255, 252, 245, 0) 100%
+    );
+  }
+
+  @media (min-width: 768px) {
+    .cx-hero-scrim {
+      background: linear-gradient(
+        90deg,
+        rgba(255, 252, 245, 0.94) 0%,
+        rgba(255, 252, 245, 0.72) 32%,
+        rgba(255, 252, 245, 0.22) 56%,
+        rgba(255, 252, 245, 0) 76%
+      );
+    }
+  }
+
+  /* Subtle bottom ivory fade for location and category cards */
+  .cx-bottom-ivory-scrim {
+    background: linear-gradient(
+      0deg,
+      rgba(255, 252, 245, 0.95) 0%,
+      rgba(255, 252, 245, 0.78) 32%,
+      rgba(255, 252, 245, 0.18) 58%,
+      rgba(255, 252, 245, 0) 78%
+    );
+  }
+}
