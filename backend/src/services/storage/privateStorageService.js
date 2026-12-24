@@ -2,7 +2,10 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { env } from "../../config/env.js";
-import { ensureStorageDirectories, STORAGE_PATHS } from "../../config/storage.js";
+import {
+  ensureStorageDirectories,
+  STORAGE_PATHS,
+} from "../../config/storage.js";
 import ApiError from "../../utils/ApiError.js";
 
 const getEncryptionKey = () => {
@@ -14,13 +17,19 @@ const getEncryptionKey = () => {
 };
 
 export const encryptAndSavePrivateDocument = async (buffer, extension) => {
+  if (env.isProduction && env.presentationMode) {
+    throw new ApiError(
+      403,
+      "Document uploads are temporarily disabled in presentation mode.",
+    );
+  }
   if (
     env.privateStorageProvider === "private_object" &&
     (!env.privateStorageBucket || !env.privateStorageAccessKey)
   ) {
     throw new ApiError(
       500,
-      "Private encrypted object storage credentials are not configured."
+      "Private encrypted object storage credentials are not configured.",
     );
   }
 
@@ -39,7 +48,10 @@ export const encryptAndSavePrivateDocument = async (buffer, extension) => {
   await fs.writeFile(targetPath, encrypted);
 
   return {
-    storageProvider: env.privateStorageProvider === "private_object" ? "private_object" : "local",
+    storageProvider:
+      env.privateStorageProvider === "private_object"
+        ? "private_object"
+        : "local",
     storageKey,
     encryptionIv: iv.toString("hex"),
     encryptionAuthTag: authTag.toString("hex"),
@@ -73,7 +85,7 @@ export const readAndDecryptPrivateDocument = async ({
   const decipher = crypto.createDecipheriv(
     "aes-256-gcm",
     key,
-    Buffer.from(encryptionIv, "hex")
+    Buffer.from(encryptionIv, "hex"),
   );
   decipher.setAuthTag(Buffer.from(encryptionAuthTag, "hex"));
 

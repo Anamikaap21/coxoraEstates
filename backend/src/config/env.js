@@ -41,7 +41,9 @@ export const env = {
   privateStorageProvider: process.env.PRIVATE_STORAGE_PROVIDER || "local",
   privateStorageEncryptionKey:
     process.env.PRIVATE_STORAGE_ENCRYPTION_KEY ||
-    (isProduction ? "" : "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+    (isProduction
+      ? ""
+      : "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
   privateStorageBucket: process.env.PRIVATE_STORAGE_BUCKET || "",
   privateStorageRegion: process.env.PRIVATE_STORAGE_REGION || "",
   privateStorageAccessKey: process.env.PRIVATE_STORAGE_ACCESS_KEY || "",
@@ -77,19 +79,26 @@ export const validateEnv = () => {
     if (!env.jwtRefreshSecret || env.jwtRefreshSecret.length < 32) {
       errors.push("JWT_REFRESH_SECRET (>=32 chars) is required in production");
     }
-    if (env.propertyStorageProvider !== "cloudinary") {
-      errors.push("PROPERTY_STORAGE_PROVIDER must be 'cloudinary' in production");
-    }
     if (
-      !env.cloudinary.cloudName ||
-      !env.cloudinary.apiKey ||
-      !env.cloudinary.apiSecret
+      env.propertyStorageProvider !== "cloudinary" &&
+      !(env.presentationMode && env.propertyStorageProvider === "local")
+    ) {
+      errors.push(
+        "PROPERTY_STORAGE_PROVIDER must be 'cloudinary' in production",
+      );
+    }
+
+    if (
+      env.propertyStorageProvider === "cloudinary" &&
+      (!env.cloudinary.cloudName ||
+        !env.cloudinary.apiKey ||
+        !env.cloudinary.apiSecret)
     ) {
       errors.push("Cloudinary credentials are required in production");
     }
-    if (env.privateStorageProvider === "local") {
+    if (env.privateStorageProvider === "local" && !env.presentationMode) {
       errors.push(
-        "PRIVATE_STORAGE_PROVIDER cannot be 'local' in production; configure private encrypted object storage"
+        "PRIVATE_STORAGE_PROVIDER cannot be 'local' in production; configure private encrypted object storage",
       );
     }
     if (!env.privateStorageEncryptionKey) {
@@ -99,19 +108,19 @@ export const validateEnv = () => {
 
   if (!env.smtp.host || !env.smtp.user || !env.smtp.pass) {
     warnings.push(
-      "SMTP credentials not fully configured. Live email delivery is pending configuration."
+      "SMTP credentials not fully configured. Live email delivery is pending configuration.",
     );
   }
 
   if (env.propertyStorageProvider === "local") {
     warnings.push(
-      "PROPERTY_STORAGE_PROVIDER=local (permitted for development only). Configure Cloudinary for production."
+      "PROPERTY_STORAGE_PROVIDER=local (permitted for development only). Configure Cloudinary for production.",
     );
   }
 
   if (env.privateStorageProvider === "local") {
     warnings.push(
-      "PRIVATE_STORAGE_PROVIDER=local (permitted for development only). Configure encrypted cloud object storage for production."
+      "PRIVATE_STORAGE_PROVIDER=local (permitted for development only). Configure encrypted cloud object storage for production.",
     );
   }
 
@@ -123,11 +132,13 @@ export const validateEnv = () => {
 };
 
 export const isSmtpConfigured = () =>
-  Boolean(env.smtp.host && env.smtp.user && env.smtp.pass && env.smtp.fromEmail);
+  Boolean(
+    env.smtp.host && env.smtp.user && env.smtp.pass && env.smtp.fromEmail,
+  );
 
 export const isCloudinaryConfigured = () =>
   Boolean(
     env.cloudinary.cloudName &&
-      env.cloudinary.apiKey &&
-      env.cloudinary.apiSecret
+    env.cloudinary.apiKey &&
+    env.cloudinary.apiSecret,
   );
