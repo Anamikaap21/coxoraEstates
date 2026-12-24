@@ -21,6 +21,9 @@ backend/uploads/**
 !backend/uploads/**/
 !backend/uploads/**/.gitkeep
 
+# Database backups (contain user records)
+backend/backups/
+
 # Operating system
 .DS_Store
 Thumbs.db

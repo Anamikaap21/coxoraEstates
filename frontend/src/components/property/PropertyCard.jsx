@@ -13,7 +13,11 @@ import useAuth from "../../hooks/useAuth";
 import { toggleWishlist } from "../../services/wishlistService";
 import { resolveMediaUrl } from "../../utils/constants";
 import { formatArea } from "../../utils/formatArea";
-import { formatCurrency } from "../../utils/formatCurrency";
+import {
+  formatPropertyLocation,
+  formatPropertyPrice,
+  isPropertyBookable,
+} from "../../utils/formatCurrency";
 
 const AVAILABILITY_STYLES = {
   available: "bg-emerald-950/80 text-emerald-200 border-emerald-500/40",
@@ -40,10 +44,17 @@ export default function PropertyCard({
     ? resolveMediaUrl(coverImage.url)
     : "/images/placeholders/property-placeholder.webp";
 
-  const isAvailable = property.availabilityStatus === "available";
+  const isBookable = isPropertyBookable(property);
   const isPlot = property.category?.propertyTypeGroup === "plot";
-  const priceValue =
-    property.listingPurpose === "rent" ? property.monthlyRent : property.price;
+  const isUnassigned = property.listingPurpose === "unassigned";
+  const priceLabel = formatPropertyPrice(property);
+  const locationLabel = formatPropertyLocation(property);
+  const purposeLabel = isUnassigned
+    ? "Preview Listing"
+    : property.listingPurpose === "rent"
+      ? "For Rent"
+      : "For Sale";
+  const hasArea = Boolean(Number(property.carpetArea || property.builtUpArea || 0));
 
   const executeWishlistToggle = async () => {
     try {
@@ -119,7 +130,7 @@ export default function PropertyCard({
 
         <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
           <span className="rounded-full bg-charcoal/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-gold-light backdrop-blur-sm">
-            {property.listingPurpose === "rent" ? "For Rent" : "For Sale"}
+            {purposeLabel}
           </span>
           {property.isFeatured && (
             <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[11px] font-semibold text-charcoal shadow-sm">
@@ -162,11 +173,15 @@ export default function PropertyCard({
           <span className="font-semibold uppercase tracking-[0.16em]">
             {property.category?.name || "Property"}
           </span>
-          {property.isDemo && (
+          {coverImage?.isRepresentative ? (
             <span className="rounded bg-ivory px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">
-              Demo Listing
+              Representative Image
             </span>
-          )}
+          ) : property.isPreviewListing ? (
+            <span className="rounded bg-ivory px-1.5 py-0.5 text-[10px] font-medium text-bronze">
+              Details Pending
+            </span>
+          ) : null}
         </div>
 
         <Link
@@ -178,44 +193,49 @@ export default function PropertyCard({
 
         <p className="mt-1.5 flex items-center gap-1.5 text-xs text-neutral-600">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-gold-dark" />
-          <span className="line-clamp-1">
-            {property.locality}, {property.city}
-          </span>
+          <span className="line-clamp-1">{locationLabel}</span>
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-3.5 border-y border-beige/80 py-2.5 text-xs text-neutral-700">
-          {!isPlot && property.bedrooms !== null && (
+          {!isPlot && property.bedrooms !== null && property.bedrooms !== undefined && (
             <span className="inline-flex items-center gap-1.5">
               <BedDouble className="h-3.5 w-3.5 text-gold-dark" />
               {property.bedrooms} BHK
             </span>
           )}
-          {!isPlot && property.bathrooms !== null && (
+          {!isPlot && property.bathrooms !== null && property.bathrooms !== undefined && (
             <span className="inline-flex items-center gap-1.5">
               <Bath className="h-3.5 w-3.5 text-gold-dark" />
               {property.bathrooms} Baths
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5">
-            <Maximize2 className="h-3.5 w-3.5 text-gold-dark" />
-            {formatArea(
-              property.carpetArea || property.builtUpArea,
-              property.areaUnit
-            )}
-          </span>
+          {hasArea ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Maximize2 className="h-3.5 w-3.5 text-gold-dark" />
+              {formatArea(
+                property.carpetArea || property.builtUpArea,
+                property.areaUnit
+              )}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-neutral-500">
+              <Maximize2 className="h-3.5 w-3.5 text-gold-dark" />
+              Details Coming Soon
+            </span>
+          )}
         </div>
 
         <div className="mt-auto pt-4">
           <div className="mb-3.5 flex items-baseline justify-between">
             <div>
               <span className="font-heading text-xl font-bold text-charcoal">
-                {formatCurrency(priceValue)}
+                {priceLabel}
               </span>
-              {property.listingPurpose === "rent" && (
+              {property.listingPurpose === "rent" && Number(property.monthlyRent || 0) > 0 && (
                 <span className="text-xs text-neutral-500"> / month</span>
               )}
             </div>
-            {property.isNegotiable && (
+            {property.isNegotiable && priceLabel !== "Price on Request" && (
               <span className="text-[11px] font-medium text-bronze">
                 Negotiable
               </span>
@@ -229,7 +249,7 @@ export default function PropertyCard({
             >
               View Details
             </Link>
-            {isAvailable && !isAdmin ? (
+            {isBookable && !isAdmin ? (
               <button
                 type="button"
                 onClick={handleBookNow}
@@ -242,7 +262,7 @@ export default function PropertyCard({
                 to={`/properties/${property.slug}`}
                 className="inline-flex items-center justify-center rounded-lg bg-charcoal px-3 py-2.5 text-xs font-semibold text-ivory transition hover:bg-charcoal-light"
               >
-                Explore
+                {property.isPreviewListing ? "Enquire / Visit" : "Explore"}
               </Link>
             )}
           </div>

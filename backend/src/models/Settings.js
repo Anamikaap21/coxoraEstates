@@ -29,12 +29,12 @@ const settingsSchema = new mongoose.Schema(
     },
     contactPhone: {
       type: String,
-      default: "",
+      default: "+91 9528621934",
       trim: true,
     },
     whatsappNumber: {
       type: String,
-      default: "",
+      default: "+91 9528621934",
       trim: true,
     },
     supportEmail: {

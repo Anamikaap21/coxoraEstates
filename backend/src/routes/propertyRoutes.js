@@ -2,11 +2,12 @@ import { Router } from "express";
 import * as propertyController from "../controllers/propertyController.js";
 import { authenticateAdmin } from "../middleware/authMiddleware.js";
 import { requireAdmin } from "../middleware/roleMiddleware.js";
-import { uploadPropertyImages } from "../middleware/uploadMiddleware.js";
+import { uploadPropertyImages, uploadSingleImage } from "../middleware/uploadMiddleware.js";
 import { validate, validateObjectId } from "../middleware/validateMiddleware.js";
 import {
   propertyBodySchema,
   publicPropertyQuerySchema,
+  updatePropertyImageMetaSchema,
   updatePropertyPublishSchema,
   updatePropertySchema,
   updatePropertyStatusSchema,
@@ -74,6 +75,31 @@ adminPropertyRouter.delete(
   validateObjectId("id"),
   validateObjectId("imageId"),
   propertyController.deletePropertyImage
+);
+adminPropertyRouter.patch(
+  "/:id/images/:imageId",
+  validateObjectId("id"),
+  validateObjectId("imageId"),
+  validate(updatePropertyImageMetaSchema),
+  propertyController.updatePropertyImageMeta
+);
+adminPropertyRouter.post(
+  "/:id/images/:imageId/replace",
+  validateObjectId("id"),
+  validateObjectId("imageId"),
+  uploadSingleImage.single("image"),
+  propertyController.replacePropertyImage
+);
+adminPropertyRouter.post(
+  "/:id/floor-plan",
+  validateObjectId("id"),
+  uploadSingleImage.single("floorPlan"),
+  propertyController.uploadPropertyFloorPlan
+);
+adminPropertyRouter.delete(
+  "/:id/floor-plan",
+  validateObjectId("id"),
+  propertyController.deletePropertyFloorPlan
 );
 
 export default publicPropertyRouter;

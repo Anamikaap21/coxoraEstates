@@ -37,34 +37,32 @@ export const propertySchema = z
     title: z
       .string()
       .trim()
-      .min(4, "Property title must be at least 4 characters.")
+      .min(2, "Property title must be at least 2 characters.")
       .max(180, "Property title must not exceed 180 characters."),
     category: z.string().min(1, "Please select a property category."),
-    listingPurpose: z.enum(["sale", "rent"]),
+    listingPurpose: z.enum(["unassigned", "sale", "rent"]).default("unassigned"),
     shortDescription: z
       .string()
       .trim()
-      .min(10, "Short summary must be at least 10 characters.")
-      .max(400, "Short summary must not exceed 400 characters."),
+      .max(400, "Short summary must not exceed 400 characters.")
+      .optional()
+      .default(""),
     description: z
       .string()
       .trim()
-      .min(20, "Complete description must be at least 20 characters.")
-      .max(10000, "Description must not exceed 10000 characters."),
+      .max(10000, "Description must not exceed 10000 characters.")
+      .optional()
+      .default(""),
     price: finiteAmount.optional().default(0),
     monthlyRent: finiteAmount.optional().default(0),
     securityDeposit: finiteAmount.optional().default(0),
     maintenanceCharges: finiteAmount.optional().default(0),
     isNegotiable: z.boolean().optional().default(false),
-    city: z.string().trim().min(2, "City is required.").max(100),
-    state: z.string().trim().min(2, "State is required.").max(100),
-    locality: z.string().trim().min(2, "Locality is required.").max(140),
+    city: z.string().trim().max(100).optional().default(""),
+    state: z.string().trim().max(100).optional().default(""),
+    locality: z.string().trim().max(140).optional().default(""),
     sector: z.string().trim().max(100).optional().default(""),
-    fullAddress: z
-      .string()
-      .trim()
-      .min(5, "Complete street address is required.")
-      .max(350),
+    fullAddress: z.string().trim().max(350).optional().default(""),
     pinCode: z
       .string()
       .trim()
@@ -105,6 +103,13 @@ export const propertySchema = z
         isValidSafeHttpUrl,
         "Please enter a valid HTTP or HTTPS video URL."
       ),
+    specificationsStatus: z
+      .enum(["draft", "pending_confirmation", "confirmed"])
+      .optional()
+      .default("pending_confirmation"),
+    specificationsSourceNote: z.string().trim().max(500).optional().default(""),
+    isDetailsComplete: z.boolean().optional().default(false),
+    isPreviewListing: z.boolean().optional().default(false),
     isFeatured: z.boolean().optional().default(false),
     isPremiumProject: z.boolean().optional().default(false),
     publicationStatus: z
@@ -122,29 +127,44 @@ export const propertySchema = z
       .default("available"),
   })
   .superRefine((data, ctx) => {
-    if (data.listingPurpose === "sale" && (!Number.isFinite(data.price) || data.price <= 0)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["price"],
-        message: "Please enter a valid property price greater than zero.",
-      });
-    }
-    if (
-      data.listingPurpose === "rent" &&
-      (!Number.isFinite(data.monthlyRent) || data.monthlyRent <= 0)
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["monthlyRent"],
-        message: "Monthly rent must be greater than zero for rental listings.",
-      });
-    }
-    if ((data.carpetArea || 0) <= 0 && (data.builtUpArea || 0) <= 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["carpetArea"],
-        message: "Please enter a positive carpet area or built-up area.",
-      });
+    const isStrictConfirmed =
+      !data.isPreviewListing && data.listingPurpose !== "unassigned";
+
+    if (isStrictConfirmed) {
+      if (
+        data.listingPurpose === "sale" &&
+        (!Number.isFinite(data.price) || data.price <= 0)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["price"],
+          message: "Please enter a valid property price greater than zero.",
+        });
+      }
+      if (
+        data.listingPurpose === "rent" &&
+        (!Number.isFinite(data.monthlyRent) || data.monthlyRent <= 0)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["monthlyRent"],
+          message: "Monthly rent must be greater than zero for rental listings.",
+        });
+      }
+      if ((data.carpetArea || 0) <= 0 && (data.builtUpArea || 0) <= 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["carpetArea"],
+          message: "Please enter a positive carpet area or built-up area.",
+        });
+      }
+      if (data.publicationStatus === "published" && (!data.city || data.city.length < 2)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["city"],
+          message: "City is required for confirmed published listings.",
+        });
+      }
     }
     if (
       data.floorNumber !== null &&

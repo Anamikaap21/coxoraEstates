@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import logoImg from "../../assets/images/logo.jpg";
 import { useSettings } from "../../context/SettingsContext";
 import { getPublicCategories } from "../../services/categoryService";
 import { resolveMediaUrl } from "../../utils/constants";
-import { buildWhatsAppUrl } from "../../utils/whatsapp";
+import {
+  buildTelHref,
+  buildWhatsAppUrl,
+  getDisplayPhone,
+  OFFICIAL_TEL_HREF,
+} from "../../utils/whatsapp";
+import WhatsAppIcon from "../common/WhatsAppIcon";
 
 export default function Footer() {
   const { settings } = useSettings();
@@ -20,7 +26,11 @@ export default function Footer() {
   const logoSrc = settings.logoUrl
     ? resolveMediaUrl(settings.logoUrl)
     : logoImg;
-  const whatsappUrl = buildWhatsAppUrl(settings.whatsappNumber);
+  const displayPhone = getDisplayPhone(settings.contactPhone);
+  const telHref = buildTelHref(settings.contactPhone) || OFFICIAL_TEL_HREF;
+  const whatsappUrl = buildWhatsAppUrl(
+    settings.whatsappNumber || settings.contactPhone
+  );
 
   return (
     <footer className="border-t-2 border-gold/40 bg-charcoal text-ivory">
@@ -106,14 +116,25 @@ export default function Footer() {
             Contact Coxora Estates
           </h4>
           <ul className="space-y-3 text-sm text-neutral-300">
-            {settings.contactPhone && (
-              <li className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 shrink-0 text-gold" />
-                <a href={`tel:${settings.contactPhone}`} className="hover:text-gold">
-                  {settings.contactPhone}
+            {whatsappUrl && (
+              <li>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 font-medium text-ivory hover:text-gold"
+                >
+                  <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                  <span>{displayPhone}</span>
                 </a>
               </li>
             )}
+            <li className="flex items-center gap-2.5">
+              <Phone className="h-4 w-4 shrink-0 text-gold" />
+              <a href={telHref} className="hover:text-gold">
+                Call Us: {displayPhone}
+              </a>
+            </li>
             {settings.supportEmail && (
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-gold" />
@@ -134,23 +155,12 @@ export default function Footer() {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-gold/50 px-3 py-1.5 text-xs font-semibold text-gold-light hover:bg-gold hover:text-charcoal"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#1EBE5D]"
                 >
-                  <MessageCircle className="h-4 w-4" /> Chat on WhatsApp
+                  <WhatsAppIcon className="h-4 w-4 text-white" /> Chat on WhatsApp
                 </a>
               </li>
             )}
-            {!settings.contactPhone &&
-              !settings.supportEmail &&
-              !settings.officeAddress && (
-                <li className="text-xs text-neutral-400">
-                  Contact details are managed through Admin Settings.{" "}
-                  <Link to="/contact" className="text-gold underline">
-                    Send an enquiry
-                  </Link>
-                  .
-                </li>
-              )}
           </ul>
         </div>
       </div>

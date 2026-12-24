@@ -195,6 +195,23 @@ export const getLatestProperties = async (limit = 6) => {
     .limit(limit);
 };
 
+const deletePublicImageIfUnreferenced = async (imageMeta, excludePropertyId = null) => {
+  if (!imageMeta?.publicId) return;
+  const query = {
+    $or: [
+      { "images.publicId": imageMeta.publicId },
+      { "floorPlan.publicId": imageMeta.publicId },
+    ],
+  };
+  if (excludePropertyId) {
+    query._id = { $ne: excludePropertyId };
+  }
+  const stillUsed = await Property.exists(query);
+  if (!stillUsed) {
+    await deletePublicImage(imageMeta).catch(() => {});
+  }
+};
+
 export const getPublicPropertyBySlug = async (slug) => {
   const filter = {
     slug: slug.toLowerCase(),
@@ -213,13 +230,21 @@ export const getPublicPropertyBySlug = async (slug) => {
     throw new ApiError(404, "Property listing not found.");
   }
 
+  const relatedOr = [];
+  if (property.category?._id) relatedOr.push({ category: property.category._id });
+  if (property.city) relatedOr.push({ city: property.city });
+
   const relatedFilter = {
     _id: { $ne: property._id },
     publicationStatus: PUBLICATION_STATUSES.PUBLISHED,
     isDeleted: false,
-    listingPurpose: property.listingPurpose,
-    $or: [{ category: property.category?._id }, { city: property.city }],
   };
+  if (property.listingPurpose && property.listingPurpose !== "unassigned") {
+    relatedFilter.listingPurpose = property.listingPurpose;
+  }
+  if (relatedOr.length > 0) {
+    relatedFilter.$or = relatedOr;
+  }
   if (env.isProduction && !env.presentationMode) {
     relatedFilter.isDemo = { $ne: true };
   }
@@ -426,6 +451,11 @@ export const uploadPropertyPhotos = async (id, files, body, actor, req) => {
 
   const uploadedImages = [];
   try {
+    const roomTag = body?.roomTag || "other";
+    const label = body?.label || "";
+    const caption = body?.caption || "";
+    const isRepresentative = String(body?.isRepresentative) === "true";
+
     for (let i = 0; i < files.length; i += 1) {
       const uploaded = await processAndUploadPublicImage(files[i], "properties");
       uploadedImages.push({
@@ -435,7 +465,10 @@ export const uploadPropertyPhotos = async (id, files, body, actor, req) => {
             ? true
             : String(body?.coverIndex) === String(i),
         order: property.images.length + i,
-        caption: "",
+        caption,
+        label,
+        roomTag,
+        isRepresentative,
       });
     }
 
@@ -518,7 +551,7 @@ export const removePropertyImage = async (propertyId, imageId, actor, req) => {
 
   property.updatedBy = actor._id;
   await property.save();
-  await deletePublicImage(imageMeta);
+  await deletePublicImageIfUnreferenced(imageMeta, property._id);
 
   await logAudit({
     actor: actor._id,
@@ -527,6 +560,137 @@ export const removePropertyImage = async (propertyId, imageId, actor, req) => {
     resourceType: "Property",
     resourceId: property._id,
     details: { imageId },
+    req,
+  });
+
+  return property;
+};
+
+export const updatePropertyImageMeta = async (propertyId, imageId, body, actor) => {
+  const property = await Property.findOne({ _id: propertyId, isDeleted: false });
+  if (!property) throw new ApiError(404, "Property not found.");
+
+  const target = property.images.id(imageId);
+  if (!target) throw new ApiError(404, "Property image not found.");
+
+  if (body.caption !== undefined) target.caption = body.caption;
+  if (body.label !== undefined) target.label = body.label;
+  if (body.roomTag !== undefined) target.roomTag = body.roomTag;
+  if (body.isRepresentative !== undefined) target.isRepresentative = body.isRepresentative;
+
+  property.updatedBy = actor._id;
+  await property.save();
+  return property;
+};
+
+export const replacePropertyImage = async (propertyId, imageId, file, actor, req) => {
+  const property = await Property.findOne({ _id: propertyId, isDeleted: false });
+  if (!property) throw new ApiError(404, "Property not found.");
+
+  const target = property.images.id(imageId);
+  if (!target) throw new ApiError(404, "Property image not found.");
+  if (!file) throw new ApiError(400, "Please select a replacement image.");
+
+  const oldMeta = { publicId: target.publicId, provider: target.provider };
+  const uploaded = await processAndUploadPublicImage(file, "properties");
+
+  target.url = uploaded.url;
+  target.publicId = uploaded.publicId;
+  target.provider = uploaded.provider;
+  property.updatedBy = actor._id;
+
+  try {
+    await property.save();
+  } catch (err) {
+    await deletePublicImage(uploaded).catch(() => {});
+    throw err;
+  }
+
+  await deletePublicImageIfUnreferenced(oldMeta, property._id);
+
+  await logAudit({
+    actor: actor._id,
+    actorRole: actor.role,
+    action: "PROPERTY_IMAGE_REPLACED",
+    resourceType: "Property",
+    resourceId: property._id,
+    details: { imageId },
+    req,
+  });
+
+  return property;
+};
+
+export const uploadPropertyFloorPlan = async (propertyId, file, body, actor, req) => {
+  const property = await Property.findOne({ _id: propertyId, isDeleted: false });
+  if (!property) throw new ApiError(404, "Property not found.");
+  if (!file) throw new ApiError(400, "Please select a floor plan image.");
+
+  const oldMeta = property.floorPlan?.publicId
+    ? { publicId: property.floorPlan.publicId, provider: property.floorPlan.provider }
+    : null;
+  const uploaded = await processAndUploadPublicImage(file, "properties");
+
+  property.floorPlan = {
+    ...uploaded,
+    caption: body?.caption || property.floorPlan?.caption || "Floor Plan",
+    isRepresentative: String(body?.isRepresentative) === "true",
+    note: body?.note || "",
+  };
+  property.updatedBy = actor._id;
+
+  try {
+    await property.save();
+  } catch (err) {
+    await deletePublicImage(uploaded).catch(() => {});
+    throw err;
+  }
+
+  if (oldMeta) {
+    await deletePublicImageIfUnreferenced(oldMeta, property._id);
+  }
+
+  await logAudit({
+    actor: actor._id,
+    actorRole: actor.role,
+    action: "PROPERTY_FLOOR_PLAN_UPLOADED",
+    resourceType: "Property",
+    resourceId: property._id,
+    req,
+  });
+
+  return property;
+};
+
+export const deletePropertyFloorPlan = async (propertyId, actor, req) => {
+  const property = await Property.findOne({ _id: propertyId, isDeleted: false });
+  if (!property) throw new ApiError(404, "Property not found.");
+
+  const oldMeta = property.floorPlan?.publicId
+    ? { publicId: property.floorPlan.publicId, provider: property.floorPlan.provider }
+    : null;
+
+  property.floorPlan = {
+    url: "",
+    publicId: "",
+    provider: "local",
+    caption: "",
+    isRepresentative: false,
+    note: "",
+  };
+  property.updatedBy = actor._id;
+  await property.save();
+
+  if (oldMeta) {
+    await deletePublicImageIfUnreferenced(oldMeta, property._id);
+  }
+
+  await logAudit({
+    actor: actor._id,
+    actorRole: actor.role,
+    action: "PROPERTY_FLOOR_PLAN_DELETED",
+    resourceType: "Property",
+    resourceId: property._id,
     req,
   });
 

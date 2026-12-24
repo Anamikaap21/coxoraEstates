@@ -82,3 +82,34 @@ export const deletePropertyImage = async (propertyId, imageId) => {
   const { data } = await api.delete(`/admin/properties/${propertyId}/images/${imageId}`);
   return data.data.property;
 };
+
+export const updatePropertyImageMeta = async (propertyId, imageId, payload) => {
+  const { data } = await api.patch(
+    `/admin/properties/${propertyId}/images/${imageId}`,
+    payload
+  );
+  return data.data.property;
+};
+
+export const replacePropertyImage = async (propertyId, imageId, formData) => {
+  const { data } = await api.post(
+    `/admin/properties/${propertyId}/images/${imageId}/replace`,
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+  return data.data.property;
+};
+
+export const uploadPropertyFloorPlan = async (propertyId, formData) => {
+  const { data } = await api.post(
+    `/admin/properties/${propertyId}/floor-plan`,
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+  return data.data.property;
+};
+
+export const deletePropertyFloorPlan = async (propertyId) => {
+  const { data } = await api.delete(`/admin/properties/${propertyId}/floor-plan`);
+  return data.data.property;
+};

@@ -12,6 +12,8 @@
     "seed:settings": "node src/scripts/seedSettings.js",
     "seed:demo": "node src/scripts/seedDemoData.js",
     "clear:demo": "node src/scripts/clearDemoData.js",
+    "backup:db": "node src/scripts/backupDatabase.js",
+    "import:listings": "node src/scripts/importNewListings.js",
     "test": "node --test --test-concurrency=2 tests/unit/utils.test.js tests/integration/auth.test.js tests/integration/property.test.js tests/integration/booking.test.js tests/integration/document.test.js tests/integration/enquiry.test.js tests/integration/validation.test.js"
   },
   "config": {

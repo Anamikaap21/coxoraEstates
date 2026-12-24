@@ -3,11 +3,16 @@ import { Link, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import AccountPageHeader from "../../components/account/AccountPageHeader";
+import { DirectContactStrip } from "../../components/common/ContactLinks";
 import Loader from "../../components/common/Loader";
 import BookingForm from "../../components/forms/BookingForm";
 import { createBooking } from "../../services/bookingService";
 import { getPublicProperties } from "../../services/propertyService";
-import { formatCurrency } from "../../utils/formatCurrency";
+import {
+  formatPropertyLocation,
+  formatPropertyPrice,
+  isPropertyBookable,
+} from "../../utils/formatCurrency";
 
 export default function BookProperty() {
   const { propertyId } = useParams();
@@ -93,11 +98,11 @@ export default function BookProperty() {
     <div>
       <AccountPageHeader
         title={`Book: ${property.title}`}
-        subtitle={`${property.locality}, ${property.city} • ${formatCurrency(
-          property.listingPurpose === "rent"
-            ? property.monthlyRent
-            : property.price
-        )}${property.listingPurpose === "rent" ? " / month" : ""}`}
+        subtitle={`${formatPropertyLocation(property)} • ${formatPropertyPrice(property)}${
+          property.listingPurpose === "rent" && Number(property.monthlyRent || 0) > 0
+            ? " / month"
+            : ""
+        }`}
         breadcrumbLabel="Book Property"
         showTabs={false}
       />
@@ -149,11 +154,19 @@ export default function BookProperty() {
                 </Link>
               </div>
             </div>
-          ) : property.availabilityStatus !== "available" ? (
+          ) : !isPropertyBookable(property) ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-              This property is currently marked as{" "}
-              <strong>{property.availabilityStatus.replace(/_/g, " ")}</strong>{" "}
-              and is not accepting new booking requests.
+              {property.isPreviewListing || property.listingPurpose === "unassigned"
+                ? "This listing is currently a preview awaiting confirmed pricing, location, and availability details. Online booking is disabled until Coxora Estates confirms the listing."
+                : `This property is currently marked as ${property.availabilityStatus.replace(/_/g, " ")} and is not accepting new booking requests.`}
+              <div className="mt-4">
+                <Link
+                  to={`/properties/${property.slug}`}
+                  className="inline-block rounded-lg bg-charcoal px-4 py-2 text-xs font-semibold text-gold-light"
+                >
+                  Return to Property &amp; Enquire
+                </Link>
+              </div>
             </div>
           ) : (
             <BookingForm
@@ -164,6 +177,11 @@ export default function BookProperty() {
               serverDocErrors={serverDocErrors}
             />
           )}
+
+          <DirectContactStrip
+            property={property}
+            heading="Need assistance with your booking?"
+          />
         </div>
       </div>
     </div>

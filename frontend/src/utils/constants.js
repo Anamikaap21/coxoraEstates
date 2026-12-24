@@ -15,8 +15,29 @@ export const resolveMediaUrl = (url) => {
 };
 
 export const LISTING_PURPOSES = [
+  { value: "unassigned", label: "Pending / Unassigned" },
   { value: "sale", label: "Buy / Sale" },
   { value: "rent", label: "Rent / Lease" },
+];
+
+export const ROOM_TAG_OPTIONS = [
+  { value: "exterior", label: "Building Exterior" },
+  { value: "living_room", label: "Living Room" },
+  { value: "master_bedroom", label: "Master Bedroom" },
+  { value: "other_bedroom", label: "Other Bedroom" },
+  { value: "bedroom", label: "Bedroom" },
+  { value: "kitchen", label: "Kitchen" },
+  { value: "bathroom", label: "Bathroom" },
+  { value: "balcony", label: "Balcony" },
+  { value: "entrance_corridor", label: "Entrance Corridor" },
+  { value: "floor_plan", label: "Floor Plan" },
+  { value: "other", label: "General / Other" },
+];
+
+export const SPECIFICATION_STATUS_OPTIONS = [
+  { value: "draft", label: "Draft (Pending Confirmation)" },
+  { value: "pending_confirmation", label: "Pending Confirmation" },
+  { value: "confirmed", label: "Confirmed" },
 ];
 
 export const PUBLICATION_STATUSES = [

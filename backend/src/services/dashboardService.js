@@ -388,7 +388,7 @@ export const getPublicStats = async () => {
       ...propBase,
       availabilityStatus: AVAILABILITY_STATUSES.RENTED,
     }),
-    Property.distinct("city", propBase),
+    Property.distinct("city", { ...propBase, city: { $ne: "" } }),
     Property.exists({ isDemo: true, isDeleted: false }),
   ]);
 

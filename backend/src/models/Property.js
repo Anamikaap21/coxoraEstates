@@ -5,6 +5,8 @@ import {
   FURNISHING_STATUSES,
   LISTING_PURPOSES,
   PUBLICATION_STATUSES,
+  ROOM_TAGS,
+  SPECIFICATION_STATUSES,
 } from "../constants/propertyStatus.js";
 
 const propertyImageSchema = new mongoose.Schema(
@@ -15,6 +17,30 @@ const propertyImageSchema = new mongoose.Schema(
     isCover: { type: Boolean, default: false },
     order: { type: Number, default: 0 },
     caption: { type: String, default: "" },
+    label: { type: String, default: "" },
+    roomTag: { type: String, enum: ROOM_TAGS, default: "other" },
+    isRepresentative: { type: Boolean, default: false },
+  },
+  { _id: true }
+);
+
+const roomDetailSchema = new mongoose.Schema(
+  {
+    key: { type: String, enum: ROOM_TAGS, default: "other" },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    description: { type: String, default: "", trim: true, maxlength: 2000 },
+    statusNote: { type: String, default: "", trim: true, maxlength: 400 },
+    isRepresentative: { type: Boolean, default: false },
+  },
+  { _id: true }
+);
+
+const specSectionSchema = new mongoose.Schema(
+  {
+    key: { type: String, default: "", trim: true, maxlength: 80 },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    items: { type: [String], default: [] },
+    note: { type: String, default: "", trim: true, maxlength: 500 },
   },
   { _id: true }
 );
@@ -49,18 +75,18 @@ const propertySchema = new mongoose.Schema(
     listingPurpose: {
       type: String,
       enum: Object.values(LISTING_PURPOSES),
-      required: true,
+      default: LISTING_PURPOSES.UNASSIGNED,
       index: true,
     },
     shortDescription: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       maxlength: 400,
     },
     description: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
     builderName: {
@@ -101,18 +127,18 @@ const propertySchema = new mongoose.Schema(
     },
     city: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       index: true,
     },
     state: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
     locality: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       index: true,
     },
@@ -123,7 +149,7 @@ const propertySchema = new mongoose.Schema(
     },
     fullAddress: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
     pinCode: {
@@ -231,6 +257,46 @@ const propertySchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    roomDetails: {
+      type: [roomDetailSchema],
+      default: [],
+    },
+    technicalSpecifications: {
+      type: [specSectionSchema],
+      default: [],
+    },
+    extraSpecifications: {
+      items: { type: [String], default: [] },
+      note: { type: String, default: "", trim: true, maxlength: 800 },
+    },
+    specificationsStatus: {
+      type: String,
+      enum: SPECIFICATION_STATUSES,
+      default: "pending_confirmation",
+    },
+    specificationsSourceNote: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 500,
+    },
+    isDetailsComplete: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    isPreviewListing: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    importKey: {
+      type: String,
+      default: null,
+      sparse: true,
+      unique: true,
+      index: true,
+    },
     reraNumber: {
       type: String,
       trim: true,
@@ -244,6 +310,9 @@ const propertySchema = new mongoose.Schema(
       url: { type: String, default: "" },
       publicId: { type: String, default: "" },
       provider: { type: String, default: "local" },
+      caption: { type: String, default: "" },
+      isRepresentative: { type: Boolean, default: false },
+      note: { type: String, default: "" },
     },
     videoUrl: {
       type: String,

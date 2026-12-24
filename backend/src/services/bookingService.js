@@ -58,6 +58,18 @@ export const createBooking = async (payload, customer, req, files = []) => {
     );
   }
 
+  if (
+    property.isPreviewListing ||
+    property.listingPurpose === LISTING_PURPOSES.UNASSIGNED ||
+    (property.listingPurpose === LISTING_PURPOSES.SALE && Number(property.price || 0) <= 0) ||
+    (property.listingPurpose === LISTING_PURPOSES.RENT && Number(property.monthlyRent || 0) <= 0)
+  ) {
+    throw new ApiError(
+      400,
+      "This listing is currently a preview awaiting confirmed pricing and availability details. Please submit an enquiry or schedule a site visit instead."
+    );
+  }
+
   const duplicate = await Booking.findOne({
     property: property._id,
     customer: customer._id,

@@ -1,12 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus, Trash2 } from "lucide-react";
 import {
   AVAILABILITY_STATUSES,
   COMMON_AMENITIES,
   CONSTRUCTION_OPTIONS,
   FURNISHING_OPTIONS,
   PUBLICATION_STATUSES,
+  ROOM_TAG_OPTIONS,
+  SPECIFICATION_STATUS_OPTIONS,
 } from "../../utils/constants";
 import { propertySchema } from "../../validations/propertySchema";
 import Button from "../common/Button";
@@ -19,6 +22,10 @@ export default function PropertyForm({
   submitting = false,
   submitLabel = "Save Property",
 }) {
+  const [roomDetails, setRoomDetails] = useState([]);
+  const [technicalSpecifications, setTechnicalSpecifications] = useState([]);
+  const [extraSpecItemsText, setExtraSpecItemsText] = useState("");
+  const [extraSpecNote, setExtraSpecNote] = useState("");
   const {
     register,
     handleSubmit,
@@ -33,7 +40,7 @@ export default function PropertyForm({
     defaultValues: {
       title: "",
       category: categories[0]?._id || "",
-      listingPurpose: "sale",
+      listingPurpose: "unassigned",
       shortDescription: "",
       description: "",
       price: 0,
@@ -64,6 +71,10 @@ export default function PropertyForm({
       rentalRules: "",
       reraNumber: "",
       videoUrl: "",
+      specificationsStatus: "pending_confirmation",
+      specificationsSourceNote: "",
+      isDetailsComplete: false,
+      isPreviewListing: true,
       isFeatured: false,
       isPremiumProject: false,
       publicationStatus: "draft",
@@ -80,13 +91,37 @@ export default function PropertyForm({
       reset({
         ...restInitial,
         category: initialData.category?._id || initialData.category || "",
+        listingPurpose: initialData.listingPurpose || "unassigned",
         bedrooms: initialData.bedrooms ?? "",
         bathrooms: initialData.bathrooms ?? "",
         balconies: initialData.balconies ?? "",
         floorNumber: initialData.floorNumber ?? "",
         totalFloors: initialData.totalFloors ?? "",
+        specificationsStatus: initialData.specificationsStatus || "pending_confirmation",
+        specificationsSourceNote: initialData.specificationsSourceNote || "",
+        isDetailsComplete: Boolean(initialData.isDetailsComplete),
+        isPreviewListing: Boolean(initialData.isPreviewListing),
         amenities: initialData.amenities || [],
       });
+      setRoomDetails(
+        (initialData.roomDetails || []).map((r) => ({
+          key: r.key || "other",
+          title: r.title || "",
+          description: r.description || "",
+          statusNote: r.statusNote || "",
+          isRepresentative: Boolean(r.isRepresentative),
+        }))
+      );
+      setTechnicalSpecifications(
+        (initialData.technicalSpecifications || []).map((s) => ({
+          key: s.key || "",
+          title: s.title || "",
+          items: Array.isArray(s.items) ? s.items : [],
+          note: s.note || "",
+        }))
+      );
+      setExtraSpecItemsText((initialData.extraSpecifications?.items || []).join("\n"));
+      setExtraSpecNote(initialData.extraSpecifications?.note || "");
     } else if (categories.length > 0) {
       setValue("category", categories[0]._id);
     }
@@ -107,13 +142,78 @@ export default function PropertyForm({
     setValue("amenities", next);
   };
 
+  const addRoom = () => {
+    setRoomDetails((prev) => [
+      ...prev,
+      { key: "other", title: "", description: "", statusNote: "", isRepresentative: false },
+    ]);
+  };
+
+  const updateRoom = (idx, field, value) => {
+    setRoomDetails((prev) =>
+      prev.map((room, i) => (i === idx ? { ...room, [field]: value } : room))
+    );
+  };
+
+  const removeRoom = (idx) => {
+    setRoomDetails((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const addSpecSection = () => {
+    setTechnicalSpecifications((prev) => [
+      ...prev,
+      { key: `section_${Date.now()}`, title: "", items: [], note: "" },
+    ]);
+  };
+
+  const updateSpecSection = (idx, field, value) => {
+    setTechnicalSpecifications((prev) =>
+      prev.map((sec, i) => (i === idx ? { ...sec, [field]: value } : sec))
+    );
+  };
+
+  const removeSpecSection = (idx) => {
+    setTechnicalSpecifications((prev) => prev.filter((_, i) => i !== idx));
+  };
+
   return (
     <form
       onSubmit={handleSubmit((data) => {
         const cleanData = { ...data };
         delete cleanData.builderName;
         delete cleanData.projectName;
-        return onSubmit({ ...cleanData, amenities: selectedAmenities });
+        const cleanedRooms = roomDetails
+          .filter((r) => r.title.trim().length > 0)
+          .map((r) => ({
+            key: r.key || "other",
+            title: r.title.trim(),
+            description: r.description.trim(),
+            statusNote: r.statusNote.trim(),
+            isRepresentative: Boolean(r.isRepresentative),
+          }));
+        const cleanedSpecs = technicalSpecifications
+          .filter((s) => s.title.trim().length > 0)
+          .map((s) => ({
+            key: s.key || "",
+            title: s.title.trim(),
+            items: (s.items || []).map((line) => line.trim()).filter(Boolean),
+            note: (s.note || "").trim(),
+          }));
+        const extraItems = extraSpecItemsText
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean);
+
+        return onSubmit({
+          ...cleanData,
+          amenities: selectedAmenities,
+          roomDetails: cleanedRooms,
+          technicalSpecifications: cleanedSpecs,
+          extraSpecifications: {
+            items: extraItems,
+            note: extraSpecNote.trim(),
+          },
+        });
       })}
       noValidate
       className="space-y-6"
@@ -129,7 +229,7 @@ export default function PropertyForm({
               required
               {...register("title")}
               error={errors.title?.message}
-              placeholder="e.g. The Aurelia Sky Penthouse — Sector 42"
+              placeholder="e.g. Home 1"
             />
           </div>
 
@@ -149,16 +249,20 @@ export default function PropertyForm({
           </div>
 
           <div>
-            <label className="cx-label">Listing Purpose *</label>
+            <label className="cx-label">Listing Purpose</label>
             <select {...register("listingPurpose")} className="cx-input">
+              <option value="unassigned">Pending / Unassigned</option>
               <option value="sale">For Sale</option>
               <option value="rent">For Rent / Lease</option>
             </select>
+            {errors.listingPurpose && (
+              <p className="mt-1 text-xs text-red-600">{errors.listingPurpose.message}</p>
+            )}
           </div>
 
           <div className="sm:col-span-2">
             <label htmlFor="prop-short-desc" className="cx-label">
-              Short Summary <span className="text-red-600">*</span>
+              Short Summary
             </label>
             <textarea
               id="prop-short-desc"
@@ -177,7 +281,7 @@ export default function PropertyForm({
 
           <div className="sm:col-span-2">
             <label htmlFor="prop-full-desc" className="cx-label">
-              Full Description <span className="text-red-600">*</span>
+              Full Description
             </label>
             <textarea
               id="prop-full-desc"
@@ -201,22 +305,12 @@ export default function PropertyForm({
           Pricing & Commercial Terms
         </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {listingPurpose === "sale" ? (
-            <Input
-              label="Selling Price (₹)"
-              type="number"
-              min="0"
-              required
-              {...register("price")}
-              error={errors.price?.message}
-            />
-          ) : (
+          {listingPurpose === "rent" ? (
             <>
               <Input
                 label="Monthly Rent (₹)"
                 type="number"
                 min="0"
-                required
                 {...register("monthlyRent")}
                 error={errors.monthlyRent?.message}
               />
@@ -233,6 +327,18 @@ export default function PropertyForm({
                 placeholder="e.g. 11 Months / 2 Years"
               />
             </>
+          ) : (
+            <Input
+              label={
+                listingPurpose === "unassigned"
+                  ? "Selling Price (₹) — leave 0 for Price on Request"
+                  : "Selling Price (₹)"
+              }
+              type="number"
+              min="0"
+              {...register("price")}
+              error={errors.price?.message}
+            />
           )}
           <Input
             label="Maintenance Charges (₹/mo)"
@@ -265,9 +371,9 @@ export default function PropertyForm({
           Location & Address
         </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Input label="City" required {...register("city")} error={errors.city?.message} />
-          <Input label="State" required {...register("state")} error={errors.state?.message} />
-          <Input label="Locality" required {...register("locality")} error={errors.locality?.message} />
+          <Input label="City" {...register("city")} error={errors.city?.message} />
+          <Input label="State" {...register("state")} error={errors.state?.message} />
+          <Input label="Locality" {...register("locality")} error={errors.locality?.message} />
           <Input label="Sector / Micro-Market" {...register("sector")} />
           <Input
             label="PIN Code"
@@ -280,7 +386,6 @@ export default function PropertyForm({
           <div className="sm:col-span-2 lg:col-span-3">
             <Input
               label="Complete Street Address"
-              required
               {...register("fullAddress")}
               error={errors.fullAddress?.message}
             />
@@ -421,10 +526,216 @@ export default function PropertyForm({
       </div>
 
       <div className="rounded-2xl border border-beige bg-white p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-heading text-lg font-semibold text-charcoal">
+              Room-wise Details
+            </h3>
+            <p className="text-xs text-neutral-500">
+              Add descriptions for Living Room, Bedroom, Kitchen, Bathroom, Balcony, Entrance Corridor, etc. Images link automatically by room tag.
+            </p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={addRoom}>
+            <Plus className="h-4 w-4" /> Add Room
+          </Button>
+        </div>
+
+        <div className="space-y-4">
+          {roomDetails.map((room, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl border border-beige bg-ivory/50 p-4 space-y-3"
+            >
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="cx-label">Room Type</label>
+                  <select
+                    value={room.key}
+                    onChange={(e) => updateRoom(idx, "key", e.target.value)}
+                    className="cx-input"
+                  >
+                    {ROOM_TAG_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2 flex items-end gap-2">
+                  <div className="flex-1">
+                    <label className="cx-label">Display Title</label>
+                    <input
+                      type="text"
+                      value={room.title}
+                      onChange={(e) => updateRoom(idx, "title", e.target.value)}
+                      placeholder="e.g. Living Room"
+                      className="cx-input"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeRoom(idx)}
+                    className="mb-0.5 rounded-lg border border-beige p-2.5 text-red-600 hover:bg-red-50"
+                    title="Remove room"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="cx-label">Room Description</label>
+                <textarea
+                  rows={2}
+                  value={room.description}
+                  onChange={(e) => updateRoom(idx, "description", e.target.value)}
+                  className="cx-input"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="cx-label">Status Note (optional)</label>
+                  <input
+                    type="text"
+                    value={room.statusNote}
+                    onChange={(e) => updateRoom(idx, "statusNote", e.target.value)}
+                    placeholder="e.g. Representative image pending update"
+                    className="cx-input"
+                  />
+                </div>
+                <label className="flex items-center gap-2 pt-6 text-xs font-medium text-charcoal">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(room.isRepresentative)}
+                    onChange={(e) =>
+                      updateRoom(idx, "isRepresentative", e.target.checked)
+                    }
+                    className="h-4 w-4 accent-gold"
+                  />
+                  Mark room image as representative
+                </label>
+              </div>
+            </div>
+          ))}
+          {roomDetails.length === 0 && (
+            <p className="text-xs text-neutral-500">
+              No room-wise entries yet. Click "Add Room" to describe individual spaces.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-beige bg-white p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-heading text-lg font-semibold text-charcoal">
+              Technical & Brochure Specifications
+            </h3>
+            <p className="text-xs text-neutral-500">
+              Manage structured sections independently for this property. One item per line.
+            </p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={addSpecSection}>
+            <Plus className="h-4 w-4" /> Add Section
+          </Button>
+        </div>
+
+        <div className="mb-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="cx-label">Specifications Status</label>
+            <select {...register("specificationsStatus")} className="cx-input">
+              {SPECIFICATION_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Input
+            label="Source / Confirmation Note"
+            {...register("specificationsSourceNote")}
+            placeholder="e.g. Pending confirmation from brochure"
+          />
+        </div>
+
+        <div className="space-y-4">
+          {technicalSpecifications.map((sec, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl border border-beige bg-ivory/50 p-4 space-y-3"
+            >
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <label className="cx-label">Section Title</label>
+                  <input
+                    type="text"
+                    value={sec.title}
+                    onChange={(e) => updateSpecSection(idx, "title", e.target.value)}
+                    placeholder="e.g. Kitchen, Electrical, Structure"
+                    className="cx-input"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeSpecSection(idx)}
+                  className="mb-0.5 rounded-lg border border-beige p-2.5 text-red-600 hover:bg-red-50"
+                  title="Remove section"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              <div>
+                <label className="cx-label">Specification Points (one per line)</label>
+                <textarea
+                  rows={3}
+                  value={(sec.items || []).join("\n")}
+                  onChange={(e) =>
+                    updateSpecSection(idx, "items", e.target.value.split("\n"))
+                  }
+                  className="cx-input text-xs"
+                />
+              </div>
+              <input
+                type="text"
+                value={sec.note || ""}
+                onChange={(e) => updateSpecSection(idx, "note", e.target.value)}
+                placeholder="Optional section note"
+                className="cx-input text-xs"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 rounded-xl border border-gold/40 bg-ivory/70 p-4 space-y-3">
+          <h4 className="font-heading text-base font-semibold text-charcoal">
+            Extra Specifications (Separate / Optional Upgrades)
+          </h4>
+          <div>
+            <label className="cx-label">Items (one per line)</label>
+            <textarea
+              rows={4}
+              value={extraSpecItemsText}
+              onChange={(e) => setExtraSpecItemsText(e.target.value)}
+              className="cx-input text-xs"
+              placeholder="e.g. Fully modular kitchen woodwork with designer laminates"
+            />
+          </div>
+          <div>
+            <label className="cx-label">Extra Specifications Note</label>
+            <textarea
+              rows={2}
+              value={extraSpecNote}
+              onChange={(e) => setExtraSpecNote(e.target.value)}
+              className="cx-input text-xs"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-beige bg-white p-6">
         <h3 className="mb-4 font-heading text-lg font-semibold text-charcoal">
           Publication & Availability Controls
         </h3>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="cx-label">Publication Status</label>
             <select {...register("publicationStatus")} className="cx-input">
@@ -448,10 +759,18 @@ export default function PropertyForm({
           </div>
 
           <label className="flex items-center gap-2 pt-6 text-sm font-medium text-charcoal">
+            <input type="checkbox" {...register("isPreviewListing")} className="h-4 w-4 accent-gold" />
+            Preview Listing (Disable Booking)
+          </label>
+          <label className="flex items-center gap-2 pt-2 text-sm font-medium text-charcoal">
+            <input type="checkbox" {...register("isDetailsComplete")} className="h-4 w-4 accent-gold" />
+            All Details Verified & Complete
+          </label>
+          <label className="flex items-center gap-2 pt-2 text-sm font-medium text-charcoal">
             <input type="checkbox" {...register("isFeatured")} className="h-4 w-4 accent-gold" />
             Featured Property
           </label>
-          <label className="flex items-center gap-2 pt-6 text-sm font-medium text-charcoal">
+          <label className="flex items-center gap-2 pt-2 text-sm font-medium text-charcoal">
             <input type="checkbox" {...register("isPremiumProject")} className="h-4 w-4 accent-gold" />
             Premium Project Showcase
           </label>

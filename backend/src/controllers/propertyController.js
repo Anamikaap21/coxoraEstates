@@ -115,3 +115,44 @@ export const deletePropertyImage = asyncHandler(async (req, res) => {
   );
   return sendSuccess(res, 200, { property }, "Property image deleted");
 });
+
+export const updatePropertyImageMeta = asyncHandler(async (req, res) => {
+  const property = await propertyService.updatePropertyImageMeta(
+    req.params.id,
+    req.params.imageId,
+    req.body,
+    req.user
+  );
+  return sendSuccess(res, 200, { property }, "Image details updated");
+});
+
+export const replacePropertyImage = asyncHandler(async (req, res) => {
+  const property = await propertyService.replacePropertyImage(
+    req.params.id,
+    req.params.imageId,
+    req.file,
+    req.user,
+    req
+  );
+  return sendSuccess(res, 200, { property }, "Property image replaced");
+});
+
+export const uploadPropertyFloorPlan = asyncHandler(async (req, res) => {
+  const property = await propertyService.uploadPropertyFloorPlan(
+    req.params.id,
+    req.file,
+    req.body,
+    req.user,
+    req
+  );
+  return sendSuccess(res, 200, { property }, "Floor plan uploaded");
+});
+
+export const deletePropertyFloorPlan = asyncHandler(async (req, res) => {
+  const property = await propertyService.deletePropertyFloorPlan(
+    req.params.id,
+    req.user,
+    req
+  );
+  return sendSuccess(res, 200, { property }, "Floor plan removed");
+});

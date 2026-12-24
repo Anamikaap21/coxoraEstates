@@ -13,7 +13,10 @@ import {
   getAdminProperties,
   updatePropertyPublish,
 } from "../../../services/propertyService";
-import { formatCurrency } from "../../../utils/formatCurrency";
+import {
+  formatPropertyLocation,
+  formatPropertyPrice,
+} from "../../../utils/formatCurrency";
 
 export default function PropertyList() {
   const [items, setItems] = useState([]);
@@ -82,7 +85,7 @@ export default function PropertyList() {
           </span>
           <p className="font-semibold text-charcoal">{row.title}</p>
           <p className="text-xs text-neutral-500">
-            {row.locality}, {row.city}
+            {formatPropertyLocation(row)}
           </p>
         </div>
       ),
@@ -95,10 +98,12 @@ export default function PropertyList() {
     {
       key: "price",
       label: "Price / Rent",
-      render: (row) =>
-        row.listingPurpose === "rent"
-          ? `${formatCurrency(row.monthlyRent)} /mo`
-          : formatCurrency(row.price),
+      render: (row) => {
+        const label = formatPropertyPrice(row);
+        return row.listingPurpose === "rent" && label !== "Price on Request"
+          ? `${label} /mo`
+          : label;
+      },
     },
     {
       key: "publication",
@@ -191,6 +196,7 @@ export default function PropertyList() {
           className="cx-input"
         >
           <option value="">All Purposes</option>
+          <option value="unassigned">Pending / Unassigned</option>
           <option value="sale">Sale</option>
           <option value="rent">Rent</option>
         </select>
