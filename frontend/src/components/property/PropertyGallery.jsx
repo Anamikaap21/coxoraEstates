@@ -48,7 +48,7 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
   return (
     <div>
       <div
-        className="relative h-[320px] overflow-hidden rounded-2xl border border-beige bg-ivory sm:h-[480px]"
+        className="relative h-[240px] overflow-hidden rounded-2xl border border-beige bg-ivory sm:h-[360px] md:h-[460px]"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -91,7 +91,7 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
               type="button"
               onClick={prev}
               aria-label="Previous image"
-              className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-charcoal/75 text-white backdrop-blur-sm transition hover:bg-charcoal"
+              className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-charcoal/75 text-white backdrop-blur-sm transition hover:bg-charcoal sm:left-3 sm:h-10 sm:w-10"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -99,7 +99,7 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
               type="button"
               onClick={next}
               aria-label="Next image"
-              className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-charcoal/75 text-white backdrop-blur-sm transition hover:bg-charcoal"
+              className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-charcoal/75 text-white backdrop-blur-sm transition hover:bg-charcoal sm:right-3 sm:h-10 sm:w-10"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -162,8 +162,8 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
-            <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 text-white">
-              <div className="text-sm">
+            <div className="absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-2 p-4 text-white sm:p-5">
+              <div className="min-w-0 text-xs sm:text-sm">
                 <span className="font-semibold">
                   {current.label || title}
                 </span>

@@ -10,7 +10,7 @@ export default function Pagination({ pagination, onPageChange }) {
   for (let i = start; i <= end; i += 1) pages.push(i);
 
   return (
-    <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-beige pt-5">
+    <div className="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-beige pt-5 sm:justify-between sm:gap-4">
       <p className="text-xs text-neutral-600">
         Page <span className="font-semibold text-charcoal">{page}</span> of{" "}
         <span className="font-semibold text-charcoal">{totalPages}</span> ({total}{" "}

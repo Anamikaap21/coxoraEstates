@@ -49,7 +49,7 @@ export default function AdminSidebar({ open, onClose, onLogout }) {
       )}
       <aside
         aria-label="Admin navigation sidebar"
-        className={`cx-admin-shell fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-charcoal-muted bg-charcoal text-ivory transition-transform duration-200 lg:translate-x-0 ${
+        className={`cx-admin-shell fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-charcoal-muted bg-charcoal text-ivory transition-transform duration-200 lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >

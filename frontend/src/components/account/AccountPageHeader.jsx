@@ -75,7 +75,7 @@ export default function AccountPageHeader({
         {showTabs && (
           <nav
             aria-label="Account sections"
-            className="mt-6 flex gap-2 overflow-x-auto pb-1"
+            className="cx-scroll-x mt-6 flex gap-2 pb-1"
           >
             {ACCOUNT_TABS.map((tab) => {
               const active =

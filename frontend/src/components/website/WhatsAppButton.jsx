@@ -13,7 +13,7 @@ export default function WhatsAppButton() {
       <Link
         to="/contact"
         aria-label="Contact Coxora Estates"
-        className="group fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-gold bg-charcoal px-4 py-3 text-xs font-semibold text-gold-light shadow-luxury transition hover:bg-charcoal-light"
+        className="group fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 rounded-full border border-gold bg-charcoal px-4 py-3 text-xs font-semibold text-gold-light shadow-luxury transition hover:bg-charcoal-light sm:bottom-6 sm:right-6"
       >
         <MessageCircle className="h-4 w-4 text-gold" />
         <span className="hidden sm:inline">Enquire Now</span>
@@ -28,7 +28,7 @@ export default function WhatsAppButton() {
       rel="noopener noreferrer"
       title="Chat with us on WhatsApp"
       aria-label="Chat with Coxora Estates on WhatsApp"
-      className="cx-whatsapp-ring group fixed bottom-5 right-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-luxury transition-transform duration-200 hover:scale-105 hover:bg-[#1EBE5D] sm:bottom-6 sm:right-6 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-3"
+      className="cx-whatsapp-ring group fixed bottom-4 right-4 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-luxury transition-transform duration-200 hover:scale-105 hover:bg-[#1EBE5D] sm:bottom-6 sm:right-6 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-3"
     >
       <WhatsAppIcon className="h-6 w-6 shrink-0 text-white sm:h-5 sm:w-5" />
       <span className="hidden text-xs font-semibold sm:inline">WhatsApp</span>
