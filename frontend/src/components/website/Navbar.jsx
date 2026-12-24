@@ -11,6 +11,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  Phone,
   User,
   X,
 } from "lucide-react";
@@ -19,8 +20,15 @@ import logoImg from "../../assets/images/logo.jpg";
 import { useSettings } from "../../context/SettingsContext";
 import useAuth from "../../hooks/useAuth";
 import { resolveMediaUrl } from "../../utils/constants";
+import {
+  buildTelHref,
+  buildWhatsAppUrl,
+  getDisplayPhone,
+  OFFICIAL_TEL_HREF,
+} from "../../utils/whatsapp";
 import NotificationMenu from "../account/NotificationMenu";
 import ProfileDropdown from "../account/ProfileDropdown";
+import WhatsAppIcon from "../common/WhatsAppIcon";
 
 const NAV_LINKS = [
   { label: "Home", to: "/" },
@@ -86,6 +94,11 @@ export default function Navbar() {
   const logoSrc = settings.logoUrl
     ? resolveMediaUrl(settings.logoUrl)
     : logoImg;
+  const displayPhone = getDisplayPhone(settings.contactPhone);
+  const telHref = buildTelHref(settings.contactPhone) || OFFICIAL_TEL_HREF;
+  const whatsappUrl = buildWhatsAppUrl(
+    settings.whatsappNumber || settings.contactPhone
+  );
 
   const handleMobileLogout = async () => {
     setMobileOpen(false);
@@ -105,6 +118,36 @@ export default function Navbar() {
           : "border-beige bg-white/90 backdrop-blur-md"
       }`}
     >
+      <div className="hidden border-b border-gold/25 bg-charcoal text-ivory sm:block">
+        <div className="cx-container flex h-9 items-center justify-between gap-4 text-xs">
+          <span className="truncate text-[11px] tracking-wider text-neutral-300">
+            {settings.companyTagline || "Direct Luxury & Verified Real Estate"}
+          </span>
+          <div className="flex shrink-0 items-center gap-4">
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Chat on WhatsApp ${displayPhone}`}
+                className="inline-flex items-center gap-1.5 font-medium text-ivory transition hover:text-gold-light"
+              >
+                <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                <span>{displayPhone}</span>
+              </a>
+            )}
+            <a
+              href={telHref}
+              aria-label={`Call ${displayPhone}`}
+              className="inline-flex items-center gap-1.5 border-l border-charcoal-muted pl-4 font-medium text-gold-light transition hover:text-gold"
+            >
+              <Phone className="h-3 w-3" />
+              <span>Call Us</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
       <div className="cx-container flex h-20 items-center justify-between gap-4">
         {/* Brand Logo */}
         <Link to="/" className="flex shrink-0 items-center gap-3">
@@ -239,6 +282,28 @@ export default function Navbar() {
                     {item.label}
                   </NavLink>
                 ))}
+              </div>
+
+              {/* Mobile Direct Contact */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/35 bg-ivory/80 px-3.5 py-2.5 text-xs">
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-charcoal"
+                  >
+                    <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                    <span>{displayPhone}</span>
+                  </a>
+                )}
+                <a
+                  href={telHref}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-charcoal px-3 py-1.5 font-semibold text-gold-light"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  <span>Call Us</span>
+                </a>
               </div>
 
               {/* Mobile Auth / Integrated Customer Account */}

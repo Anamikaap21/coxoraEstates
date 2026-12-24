@@ -127,6 +127,7 @@ export default function GeneralSettings() {
               setFieldErrors((prev) => ({ ...prev, contactPhone: "" }));
               setSettings({ ...settings, contactPhone: e.target.value });
             }}
+            placeholder="e.g. +91 9528621934"
           />
           <Input
             label="WhatsApp Number (with country code)"
@@ -138,7 +139,7 @@ export default function GeneralSettings() {
               setFieldErrors((prev) => ({ ...prev, whatsappNumber: "" }));
               setSettings({ ...settings, whatsappNumber: e.target.value });
             }}
-            placeholder="e.g. +919876543210"
+            placeholder="e.g. +91 9528621934"
           />
           <Input
             label="Support Email"

@@ -7,9 +7,14 @@ import { resolveMediaUrl } from "../../utils/constants";
 export default function PropertyGallery({ images = [], title = "Property" }) {
   const shouldReduceMotion = useReducedMotion();
   const lightboxRef = useRef(null);
+  const touchStartX = useRef(null);
+
   const validImages =
     images.length > 0
-      ? [...images].sort((a, b) => (b.isCover ? 1 : 0) - (a.isCover ? 1 : 0))
+      ? [...images].sort((a, b) => {
+          if (a.isCover !== b.isCover) return b.isCover ? 1 : -1;
+          return (a.order ?? 0) - (b.order ?? 0);
+        })
       : [{ url: "/images/placeholders/property-placeholder.webp", _id: "fallback" }];
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -26,25 +31,59 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
     setActiveIndex((i) => (i - 1 + validImages.length) % validImages.length);
   const next = () => setActiveIndex((i) => (i + 1) % validImages.length);
 
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches?.[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null || validImages.length <= 1) return;
+    const endX = e.changedTouches?.[0]?.clientX;
+    if (typeof endX !== "number") return;
+    const diff = touchStartX.current - endX;
+    if (diff > 45) next();
+    else if (diff < -45) prev();
+    touchStartX.current = null;
+  };
+
   return (
     <div>
-      <div className="relative h-[320px] overflow-hidden rounded-2xl border border-beige bg-charcoal sm:h-[480px]">
+      <div
+        className="relative h-[320px] overflow-hidden rounded-2xl border border-beige bg-ivory sm:h-[480px]"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <AnimatePresence mode="wait">
           <motion.img
             key={current._id || activeIndex}
             src={resolveMediaUrl(current.url)}
-            alt={`${title} view ${activeIndex + 1}`}
-            initial={shouldReduceMotion ? false : { opacity: 0.35, scale: 1.02 }}
+            alt={current.label || `${title} view ${activeIndex + 1}`}
+            initial={shouldReduceMotion ? false : { opacity: 0.35, scale: 1.01 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.35 }}
-            transition={{ duration: 0.35 }}
+            transition={{ duration: 0.3 }}
             onError={(e) => {
               e.currentTarget.src =
                 "/images/placeholders/property-placeholder.webp";
             }}
-            className="h-full w-full object-cover"
+            className="h-full w-full cursor-zoom-in object-cover"
+            onClick={() => setLightboxOpen(true)}
           />
         </AnimatePresence>
+
+        {(current.label || current.isRepresentative) && (
+          <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-2">
+            {current.label && (
+              <span className="rounded-lg bg-charcoal/80 px-3 py-1 text-xs font-medium text-ivory backdrop-blur-sm">
+                {current.label}
+              </span>
+            )}
+            {current.isRepresentative && (
+              <span className="rounded-lg border border-gold/50 bg-ivory/95 px-2.5 py-1 text-[11px] font-semibold text-bronze shadow-sm">
+                Representative Image
+              </span>
+            )}
+          </div>
+        )}
 
         {validImages.length > 1 && (
           <>
@@ -77,6 +116,10 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
         </button>
       </div>
 
+      {current.caption && (
+        <p className="mt-2 text-xs text-neutral-600">{current.caption}</p>
+      )}
+
       {validImages.length > 1 && (
         <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1">
           {validImages.map((img, idx) => (
@@ -87,12 +130,14 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
               className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition ${
                 idx === activeIndex
                   ? "border-gold shadow-sm"
-                  : "border-transparent opacity-70 hover:opacity-100"
+                  : "border-transparent opacity-75 hover:opacity-100"
               }`}
+              title={img.label || `View ${idx + 1}`}
             >
               <img
                 src={resolveMediaUrl(img.url)}
-                alt={`Thumbnail ${idx + 1}`}
+                alt={img.label || `Thumbnail ${idx + 1}`}
+                loading="lazy"
                 className="h-full w-full object-cover"
               />
             </button>
@@ -112,17 +157,34 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
             initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-4 focus:outline-none"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/92 p-4 focus:outline-none"
             onClick={() => setLightboxOpen(false)}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
           >
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(false)}
-              className="absolute right-5 top-5 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
-              aria-label="Close gallery"
-            >
-              <X className="h-6 w-6" />
-            </button>
+            <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 text-white">
+              <div className="text-sm">
+                <span className="font-semibold">
+                  {current.label || title}
+                </span>
+                <span className="ml-2 text-xs text-neutral-300">
+                  ({activeIndex + 1} / {validImages.length})
+                </span>
+                {current.isRepresentative && (
+                  <span className="ml-2 rounded border border-gold/50 bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-gold-light">
+                    Representative Image
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                className="rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+                aria-label="Close gallery"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
 
             {validImages.length > 1 && (
               <>
@@ -133,7 +195,7 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
                     prev();
                   }}
                   aria-label="Previous fullscreen image"
-                  className="absolute left-5 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </button>
@@ -144,7 +206,7 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
                     next();
                   }}
                   aria-label="Next fullscreen image"
-                  className="absolute right-5 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
                 >
                   <ChevronRight className="h-6 w-6" />
                 </button>
@@ -153,10 +215,16 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
 
             <img
               src={resolveMediaUrl(current.url)}
-              alt={title}
-              className="max-h-[85vh] max-w-[90vw] rounded-xl object-contain"
+              alt={current.label || title}
+              className="max-h-[82vh] max-w-[92vw] rounded-xl object-contain"
               onClick={(e) => e.stopPropagation()}
             />
+
+            {current.caption && (
+              <p className="mt-3 max-w-2xl text-center text-xs text-neutral-300">
+                {current.caption}
+              </p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

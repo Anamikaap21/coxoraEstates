@@ -1,13 +1,23 @@
 import { useEffect } from "react";
-import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import WhatsAppIcon from "../../components/common/WhatsAppIcon";
 import EnquiryForm from "../../components/forms/EnquiryForm";
 import PageHeroBanner from "../../components/website/PageHeroBanner";
 import { useSettings } from "../../context/SettingsContext";
-import { buildWhatsAppUrl } from "../../utils/whatsapp";
+import {
+  buildTelHref,
+  buildWhatsAppUrl,
+  getDisplayPhone,
+  OFFICIAL_TEL_HREF,
+} from "../../utils/whatsapp";
 
 export default function ContactUs() {
   const { settings } = useSettings();
-  const whatsappUrl = buildWhatsAppUrl(settings.whatsappNumber);
+  const displayPhone = getDisplayPhone(settings.contactPhone);
+  const telHref = buildTelHref(settings.contactPhone) || OFFICIAL_TEL_HREF;
+  const whatsappUrl = buildWhatsAppUrl(
+    settings.whatsappNumber || settings.contactPhone
+  );
 
   useEffect(() => {
     document.title = "Contact Us | Coxora Estates";
@@ -38,20 +48,40 @@ export default function ContactUs() {
                 </div>
               )}
 
-              {settings.contactPhone && (
+              {whatsappUrl && (
                 <div className="flex items-start gap-3">
-                  <Phone className="mt-0.5 h-5 w-5 shrink-0 text-gold-dark" />
+                  <WhatsAppIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#25D366]" />
                   <div>
-                    <p className="text-xs font-semibold uppercase text-bronze">Phone</p>
+                    <p className="text-xs font-semibold uppercase text-bronze">
+                      WhatsApp &amp; Advisory Line
+                    </p>
                     <a
-                      href={`tel:${settings.contactPhone}`}
-                      className="mt-1 block text-sm font-medium text-charcoal hover:text-bronze"
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-charcoal hover:text-[#1EBE5D]"
                     >
-                      {settings.contactPhone}
+                      <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                      <span>{displayPhone}</span>
                     </a>
                   </div>
                 </div>
               )}
+
+              <div className="flex items-start gap-3">
+                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-gold-dark" />
+                <div>
+                  <p className="text-xs font-semibold uppercase text-bronze">
+                    Direct Call
+                  </p>
+                  <a
+                    href={telHref}
+                    className="mt-1 block text-sm font-medium text-charcoal hover:text-bronze"
+                  >
+                    {displayPhone}
+                  </a>
+                </div>
+              </div>
 
               {settings.supportEmail && (
                 <div className="flex items-start gap-3">
@@ -81,14 +111,22 @@ export default function ContactUs() {
               )}
 
               {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-lg bg-[#1E8E5A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#19784B]"
-                >
-                  <MessageCircle className="h-4 w-4" /> Chat on WhatsApp
-                </a>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1EBE5D]"
+                  >
+                    <WhatsAppIcon className="h-4 w-4 text-white" /> Chat on WhatsApp
+                  </a>
+                  <a
+                    href={telHref}
+                    className="flex items-center justify-center gap-2 rounded-lg border border-gold bg-ivory px-4 py-2.5 text-sm font-semibold text-charcoal transition hover:bg-gold/15"
+                  >
+                    <Phone className="h-4 w-4 text-gold-dark" /> Call Us
+                  </a>
+                </div>
               )}
 
               {settings.mapLocation?.googleMapsLink && (

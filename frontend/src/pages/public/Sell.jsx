@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Lock } from "lucide-react";
+import { DirectContactStrip } from "../../components/common/ContactLinks";
 import DocumentUploader from "../../components/forms/DocumentUploader";
 import SellPropertyForm from "../../components/forms/SellPropertyForm";
 import PageHeroBanner from "../../components/website/PageHeroBanner";
@@ -117,6 +118,11 @@ export default function Sell() {
             onCreated={setSubmittedRequest}
           />
         )}
+
+        <DirectContactStrip
+          heading="Questions about selling your property?"
+          className="mt-10"
+        />
       </div>
     </div>
   );

@@ -952,6 +952,15 @@ const AMENITIES_POOL = [
 ];
 
 async function run() {
+  const explicitlyAllowed =
+    process.argv.includes("--allow-demo-seed") &&
+    process.env.ALLOW_DEMO_SEED === "true";
+  if (!explicitlyAllowed) {
+    console.error(
+      "Disabled: Old demo data seeding is permanently blocked to protect live listings. Pass --allow-demo-seed with ALLOW_DEMO_SEED=true only in a disposable sandbox."
+    );
+    process.exit(1);
+  }
   if (env.isProduction && !env.presentationMode) {
     console.error(
       "Refusing to seed demo data in production without PRESENTATION_MODE=true."

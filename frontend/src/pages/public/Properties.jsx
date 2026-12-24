@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Button from "../../components/common/Button";
+import { DirectContactStrip } from "../../components/common/ContactLinks";
 import Pagination from "../../components/common/Pagination";
 import PropertyFilters from "../../components/property/PropertyFilters";
 import PropertyGrid from "../../components/property/PropertyGrid";
@@ -167,6 +168,8 @@ export default function Properties({
             setFilters((prev) => ({ ...prev, page: nextPage }))
           }
         />
+
+        <DirectContactStrip className="mt-12" />
       </div>
     </div>
   );

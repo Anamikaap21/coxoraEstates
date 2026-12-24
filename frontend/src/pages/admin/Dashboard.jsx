@@ -19,7 +19,7 @@ import StatusBadge from "../../components/admin/StatusBadge";
 import Loader from "../../components/common/Loader";
 import useAdminAuth from "../../hooks/useAdminAuth";
 import { getAdminDashboard } from "../../services/dashboardService";
-import { formatCurrency } from "../../utils/formatCurrency";
+import { formatPropertyPrice } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
 
 export default function AdminDashboard() {
@@ -193,9 +193,10 @@ export default function AdminDashboard() {
                     </p>
                     <p className="text-xs text-neutral-500">
                       {prop.propertyCode} &bull; {prop.category?.name} &bull;{" "}
-                      {prop.listingPurpose === "rent"
-                        ? `${formatCurrency(prop.monthlyRent)}/mo`
-                        : formatCurrency(prop.price)}
+                      {formatPropertyPrice(prop)}
+                      {prop.listingPurpose === "rent" && Number(prop.monthlyRent || 0) > 0
+                        ? "/mo"
+                        : ""}
                     </p>
                   </div>
                   <StatusBadge status={prop.availabilityStatus} />

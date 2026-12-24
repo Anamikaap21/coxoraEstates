@@ -1,6 +1,7 @@
 export const LISTING_PURPOSES = Object.freeze({
   SALE: "sale",
   RENT: "rent",
+  UNASSIGNED: "unassigned",
 });
 
 export const PUBLICATION_STATUSES = Object.freeze({
@@ -30,4 +31,24 @@ export const CONSTRUCTION_STATUSES = Object.freeze([
   "under_construction",
   "new_launch",
   "resale",
+]);
+
+export const ROOM_TAGS = Object.freeze([
+  "exterior",
+  "living_room",
+  "master_bedroom",
+  "other_bedroom",
+  "bedroom",
+  "kitchen",
+  "bathroom",
+  "balcony",
+  "entrance_corridor",
+  "floor_plan",
+  "other",
+]);
+
+export const SPECIFICATION_STATUSES = Object.freeze([
+  "draft",
+  "pending_confirmation",
+  "confirmed",
 ]);

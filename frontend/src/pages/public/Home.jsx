@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarCheck, MapPin, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarCheck, Sparkles } from "lucide-react";
+import { CallUsLink, WhatsAppContactLink } from "../../components/common/ContactLinks";
 import { AnimatedCounter, RevealSection } from "../../components/common/MotionPrimitives";
 import EnquiryForm from "../../components/forms/EnquiryForm";
 import PropertyGrid from "../../components/property/PropertyGrid";
@@ -21,45 +22,6 @@ import {
   getPublicProperties,
 } from "../../services/propertyService";
 import { getMyWishlist } from "../../services/wishlistService";
-
-const POPULAR_LOCATIONS = [
-  {
-    name: "Noida Sector 150",
-    query: "Sector 150",
-    tagline: "Green-belt expressway residences & villas",
-    image: "/images/properties/highrise-tower-dusk.webp",
-  },
-  {
-    name: "Gurugram",
-    query: "Gurugram",
-    tagline: "Golf Course Road penthouses & commercial hubs",
-    image: "/images/properties/commercial-glass-tower.webp",
-  },
-  {
-    name: "New Delhi",
-    query: "Delhi",
-    tagline: "South Delhi boutique builder floors & estates",
-    image: "/images/properties/builder-floor-exterior.webp",
-  },
-  {
-    name: "Noida Sector 128",
-    query: "Sector 128",
-    tagline: "Gated golf-view residences & independent homes",
-    image: "/images/properties/villa-pool-courtyard.webp",
-  },
-  {
-    name: "Greater Noida",
-    query: "Greater Noida",
-    tagline: "Spacious modern flats & plotted communities",
-    image: "/images/properties/midrise-residences.webp",
-  },
-  {
-    name: "Yamuna Expressway",
-    query: "Yamuna Expressway",
-    tagline: "High-growth residential plots & land parcels",
-    image: "/images/properties/plotted-avenue-aerial.webp",
-  },
-];
 
 export default function Home() {
   const { isAuthenticated, isAdmin } = useAuth();
@@ -222,51 +184,43 @@ export default function Home() {
       {/* 9. How It Works */}
       <HowItWorks />
 
-      {/* 10. Explore Popular Locations */}
-      <section className="border-t border-beige bg-white py-16 sm:py-24">
-        <div className="cx-container">
-          <RevealSection className="mb-10 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-bronze">
-              Prime Corridors
-            </p>
-            <h2 className="mt-2 font-heading text-3xl font-bold text-charcoal sm:text-4xl">
-              Explore Popular Locations
-            </h2>
-            <div className="mx-auto mt-3 h-0.5 w-16 bg-gold" />
-          </RevealSection>
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {POPULAR_LOCATIONS.map((loc, idx) => (
-              <RevealSection key={loc.name} delay={Math.min(idx * 0.05, 0.25)}>
-                <Link
-                  to={`/properties?location=${encodeURIComponent(loc.query)}`}
-                  className="group relative flex h-56 items-end overflow-hidden rounded-2xl border border-beige bg-ivory p-5 transition hover:-translate-y-1 hover:border-gold hover:shadow-luxury"
-                >
-                  <img
-                    src={loc.image}
-                    alt={loc.name}
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover opacity-100 transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="cx-bottom-ivory-scrim pointer-events-none absolute inset-0"
-                  />
-                  <div className="relative z-10 w-full">
-                    <p className="flex items-center gap-1.5 font-heading text-lg font-bold text-charcoal">
-                      <MapPin className="h-4 w-4 text-gold-dark" />
-                      {loc.name}
-                    </p>
-                    <p className="mt-0.5 text-xs font-medium text-neutral-700">
-                      {loc.tagline}
-                    </p>
-                  </div>
-                </Link>
+      {/* 10. Real Database Locations (only shown when published properties have confirmed cities) */}
+      {(() => {
+        const realCities = Array.from(
+          new Set(
+            [...featured, ...latest]
+              .map((p) => (p.city || "").trim())
+              .filter(Boolean)
+          )
+        );
+        if (realCities.length === 0) return null;
+        return (
+          <section className="border-t border-beige bg-white py-16 sm:py-20">
+            <div className="cx-container">
+              <RevealSection className="mb-8 text-center">
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-bronze">
+                  Active Locations
+                </p>
+                <h2 className="mt-2 font-heading text-3xl font-bold text-charcoal sm:text-4xl">
+                  Explore by Location
+                </h2>
+                <div className="mx-auto mt-3 h-0.5 w-16 bg-gold" />
               </RevealSection>
-            ))}
-          </div>
-        </div>
-      </section>
+              <div className="flex flex-wrap justify-center gap-3">
+                {realCities.map((city) => (
+                  <Link
+                    key={city}
+                    to={`/properties?location=${encodeURIComponent(city)}`}
+                    className="rounded-full border border-beige bg-ivory px-5 py-2.5 text-sm font-semibold text-charcoal transition hover:border-gold hover:bg-gold/20"
+                  >
+                    {city}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* 11. Property Statistics (Actual DB Counts + Animated Counters) */}
       {stats && (
@@ -388,6 +342,17 @@ export default function Home() {
               >
                 Sell Your Property
               </Link>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-beige pt-5 text-sm font-semibold">
+              <WhatsAppContactLink
+                iconClassName="h-5 w-5 text-[#25D366]"
+                className="text-charcoal hover:text-[#1EBE5D]"
+              />
+              <CallUsLink
+                label="Call Us"
+                iconClassName="h-4 w-4 text-gold-dark"
+                className="rounded-lg border border-gold/60 bg-white px-3.5 py-1.5 text-xs text-charcoal hover:bg-gold/15"
+              />
             </div>
           </RevealSection>
 

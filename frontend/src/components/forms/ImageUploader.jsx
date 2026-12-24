@@ -1,7 +1,16 @@
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Camera, ImagePlus, Star, Trash2, UploadCloud } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  ImagePlus,
+  RefreshCw,
+  Star,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 import toast from "react-hot-toast";
-import { resolveMediaUrl } from "../../utils/constants";
+import { resolveMediaUrl, ROOM_TAG_OPTIONS } from "../../utils/constants";
 import Button from "../common/Button";
 
 export default function ImageUploader({
@@ -10,13 +19,19 @@ export default function ImageUploader({
   onSetCover,
   onReorder,
   onDeleteImage,
+  onUpdateImageMeta,
+  onReplaceImage,
   uploading = false,
   progress = 0,
 }) {
   const galleryInputRef = useRef(null);
   const cameraInputRef = useRef(null);
+  const replaceInputRef = useRef(null);
+  const [replaceTargetId, setReplaceTargetId] = useState(null);
   const [dragActive, setDragActive] = useState(false);
   const [pendingPreviews, setPendingPreviews] = useState([]);
+  const [defaultRoomTag, setDefaultRoomTag] = useState("other");
+  const [defaultRepresentative, setDefaultRepresentative] = useState(false);
 
   const handleFilesSelected = async (fileList) => {
     const raw = Array.from(fileList || []);
@@ -44,12 +59,34 @@ export default function ImageUploader({
     setPendingPreviews(previews);
 
     try {
-      await onUploadFiles(files);
+      await onUploadFiles(files, {
+        roomTag: defaultRoomTag,
+        isRepresentative: defaultRepresentative,
+      });
       previews.forEach((p) => URL.revokeObjectURL(p.previewUrl));
       setPendingPreviews([]);
     } catch {
       previews.forEach((p) => URL.revokeObjectURL(p.previewUrl));
       setPendingPreviews([]);
+    }
+  };
+
+  const handleReplaceFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !replaceTargetId) return;
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("Please choose a valid JPG, PNG, or WEBP image.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error("Replacement image exceeds 8 MB maximum size.");
+      return;
+    }
+    try {
+      await onReplaceImage?.(replaceTargetId, file);
+    } finally {
+      setReplaceTargetId(null);
     }
   };
 
@@ -88,8 +125,34 @@ export default function ImageUploader({
           Drag & drop property photos here
         </p>
         <p className="mt-1 text-xs text-neutral-500">
-          JPG, PNG, or WEBP up to 8 MB each. Automatically compressed & optimized.
+          JPG, PNG, or WEBP up to 8 MB each. Automatically compressed & optimized without altering colors.
         </p>
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs">
+          <label className="flex items-center gap-2 text-charcoal">
+            <span className="font-medium text-neutral-600">Assign Room:</span>
+            <select
+              value={defaultRoomTag}
+              onChange={(e) => setDefaultRoomTag(e.target.value)}
+              className="rounded-lg border border-beige bg-white px-2.5 py-1.5 text-xs"
+            >
+              {ROOM_TAG_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5 text-charcoal">
+            <input
+              type="checkbox"
+              checked={defaultRepresentative}
+              onChange={(e) => setDefaultRepresentative(e.target.checked)}
+              className="h-3.5 w-3.5 accent-gold"
+            />
+            Mark as representative image
+          </label>
+        </div>
 
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Button
@@ -134,6 +197,13 @@ export default function ImageUploader({
             e.target.value = "";
           }}
         />
+        <input
+          ref={replaceInputRef}
+          type="file"
+          accept="image/jpeg,image/jpg,image/png,image/webp"
+          className="hidden"
+          onChange={handleReplaceFile}
+        />
 
         {uploading && (
           <div className="mt-4 w-full max-w-xs">
@@ -166,7 +236,7 @@ export default function ImageUploader({
       )}
 
       {existingImages.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {existingImages.map((img, idx) => (
             <div
               key={img._id}
@@ -174,10 +244,10 @@ export default function ImageUploader({
                 img.isCover ? "border-gold ring-2 ring-gold/30" : "border-beige"
               }`}
             >
-              <div className="relative h-36 w-full bg-ivory">
+              <div className="relative h-40 w-full bg-ivory">
                 <img
                   src={resolveMediaUrl(img.url)}
-                  alt={`Property photo ${idx + 1}`}
+                  alt={img.label || `Property photo ${idx + 1}`}
                   className="h-full w-full object-cover"
                 />
                 {img.isCover && (
@@ -185,9 +255,60 @@ export default function ImageUploader({
                     <Star className="h-3 w-3 fill-current" /> Cover
                   </span>
                 )}
+                {img.isRepresentative && (
+                  <span className="absolute right-2 top-2 rounded bg-white/95 px-1.5 py-0.5 text-[10px] font-semibold text-bronze shadow-sm">
+                    Representative
+                  </span>
+                )}
               </div>
 
-              <div className="flex items-center justify-between gap-1 p-2">
+              {onUpdateImageMeta && (
+                <div className="space-y-2 border-t border-beige/60 bg-ivory/40 p-2.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label="Room assignment"
+                      value={img.roomTag || "other"}
+                      onChange={(e) =>
+                        onUpdateImageMeta(img._id, { roomTag: e.target.value })
+                      }
+                      className="w-full rounded border border-beige bg-white px-2 py-1 text-[11px]"
+                    >
+                      {ROOM_TAG_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    defaultValue={img.label || ""}
+                    placeholder="Image label (e.g. Living Room)"
+                    onBlur={(e) => {
+                      const val = e.target.value.trim();
+                      if (val !== (img.label || "")) {
+                        onUpdateImageMeta(img._id, { label: val });
+                      }
+                    }}
+                    className="w-full rounded border border-beige bg-white px-2 py-1 text-[11px]"
+                  />
+                  <label className="flex items-center gap-1.5 text-[11px] text-neutral-700">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(img.isRepresentative)}
+                      onChange={(e) =>
+                        onUpdateImageMeta(img._id, {
+                          isRepresentative: e.target.checked,
+                        })
+                      }
+                      className="h-3 w-3 accent-gold"
+                    />
+                    Representative / reused image
+                  </label>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-1 border-t border-beige/60 p-2">
                 <div className="flex gap-1">
                   <button
                     type="button"
@@ -209,7 +330,20 @@ export default function ImageUploader({
                   </button>
                 </div>
 
-                <div className="flex gap-1">
+                <div className="flex flex-wrap items-center gap-1">
+                  {onReplaceImage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplaceTargetId(img._id);
+                        replaceInputRef.current?.click();
+                      }}
+                      className="inline-flex items-center gap-1 rounded bg-ivory px-2 py-1 text-[11px] font-semibold text-charcoal hover:bg-gold/20"
+                      title="Replace image"
+                    >
+                      <RefreshCw className="h-3 w-3" /> Replace
+                    </button>
+                  )}
                   {!img.isCover && (
                     <button
                       type="button"
@@ -224,6 +358,7 @@ export default function ImageUploader({
                     onClick={() => onDeleteImage?.(img._id)}
                     className="rounded p-1 text-red-600 hover:bg-red-50"
                     aria-label="Delete image"
+                    title="Delete image"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

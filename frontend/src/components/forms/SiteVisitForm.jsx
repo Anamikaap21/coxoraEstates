@@ -9,6 +9,7 @@ import {
 } from "../../utils/validation";
 import { siteVisitSchema } from "../../validations/enquirySchema";
 import Button from "../common/Button";
+import { CallUsLink, WhatsAppContactLink } from "../common/ContactLinks";
 import Input from "../common/Input";
 
 const TIME_SLOTS = [
@@ -115,6 +116,17 @@ export default function SiteVisitForm({ propertyId, onSuccess }) {
       <Button type="submit" loading={isSubmitting} className="w-full">
         Request Site Visit
       </Button>
+      <div className="flex flex-wrap items-center justify-center gap-4 border-t border-beige pt-3 text-xs text-neutral-600">
+        <WhatsAppContactLink
+          iconClassName="h-4 w-4 text-[#25D366]"
+          className="font-semibold text-charcoal hover:text-[#1EBE5D]"
+        />
+        <CallUsLink
+          label="Call Us"
+          iconClassName="h-3.5 w-3.5 text-gold-dark"
+          className="font-semibold text-bronze hover:text-charcoal"
+        />
+      </div>
     </form>
   );
 }

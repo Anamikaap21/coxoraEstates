@@ -74,7 +74,14 @@ const seedSettings = async () => {
 
   await Settings.findOneAndUpdate(
     { key: "global" },
-    { $setOnInsert: { key: "global", companyName: "Coxora Estates" } },
+    {
+      $setOnInsert: {
+        key: "global",
+        companyName: "Coxora Estates",
+        contactPhone: "+91 9528621934",
+        whatsappNumber: "+91 9528621934",
+      },
+    },
     { upsert: true, new: true }
   );
 

@@ -5,6 +5,8 @@ import {
   FURNISHING_STATUSES,
   LISTING_PURPOSES,
   PUBLICATION_STATUSES,
+  ROOM_TAGS,
+  SPECIFICATION_STATUSES,
 } from "../constants/propertyStatus.js";
 import { stripHtmlTags } from "../utils/sanitize.js";
 import {
@@ -47,27 +49,49 @@ const optionalQueryNumber = z.preprocess(
   z.number().finite().min(0).optional()
 );
 
+const roomDetailSchema = z.object({
+  key: z.enum(ROOM_TAGS).optional().default("other"),
+  title: z.string().trim().min(1, "Room title is required.").max(120).transform(stripHtmlTags),
+  description: z.string().trim().max(2000).optional().default("").transform(stripHtmlTags),
+  statusNote: z.string().trim().max(400).optional().default("").transform(stripHtmlTags),
+  isRepresentative: z.boolean().optional().default(false),
+});
+
+const specSectionSchema = z.object({
+  key: z.string().trim().max(80).optional().default(""),
+  title: z.string().trim().min(1, "Section title is required.").max(120).transform(stripHtmlTags),
+  items: z.array(z.string().trim().max(500).transform(stripHtmlTags)).max(40).optional().default([]),
+  note: z.string().trim().max(500).optional().default("").transform(stripHtmlTags),
+});
+
+const extraSpecsSchema = z.object({
+  items: z.array(z.string().trim().max(500).transform(stripHtmlTags)).max(40).optional().default([]),
+  note: z.string().trim().max(800).optional().default("").transform(stripHtmlTags),
+});
+
 const propertyBaseSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(4, "Property title must be at least 4 characters.")
+    .min(2, "Property title must be at least 2 characters.")
     .max(180, "Property title must not exceed 180 characters.")
     .transform(stripHtmlTags),
   slug: z.string().trim().max(200).optional(),
   category: objectIdSchema,
-  listingPurpose: z.enum(Object.values(LISTING_PURPOSES)),
+  listingPurpose: z.enum(Object.values(LISTING_PURPOSES)).optional().default("unassigned"),
   shortDescription: z
     .string()
     .trim()
-    .min(10, "Short summary must be at least 10 characters.")
     .max(400)
+    .optional()
+    .default("")
     .transform(stripHtmlTags),
   description: z
     .string()
     .trim()
-    .min(20, "Complete description must be at least 20 characters.")
     .max(10000)
+    .optional()
+    .default("")
     .transform(stripHtmlTags),
   builderName: z.string().trim().max(120).optional(),
   projectName: z.string().trim().max(140).optional(),
@@ -76,11 +100,11 @@ const propertyBaseSchema = z.object({
   securityDeposit: positiveOrZeroNumber.optional().default(0),
   maintenanceCharges: positiveOrZeroNumber.optional().default(0),
   isNegotiable: z.boolean().optional().default(false),
-  city: z.string().trim().min(2, "City is required.").max(100),
-  state: z.string().trim().min(2, "State is required.").max(100),
-  locality: z.string().trim().min(2, "Locality is required.").max(140),
+  city: z.string().trim().max(100).optional().default(""),
+  state: z.string().trim().max(100).optional().default(""),
+  locality: z.string().trim().max(140).optional().default(""),
   sector: z.string().trim().max(100).optional().default(""),
-  fullAddress: z.string().trim().min(5, "Complete address is required.").max(350),
+  fullAddress: z.string().trim().max(350).optional().default(""),
   pinCode: optionalPinCodeSchema,
   latitude: numberOrNull,
   longitude: numberOrNull,
@@ -124,6 +148,13 @@ const propertyBaseSchema = z.object({
     })
     .optional(),
   amenities: z.array(z.string().trim().max(80)).max(40).optional().default([]),
+  roomDetails: z.array(roomDetailSchema).max(20).optional().default([]),
+  technicalSpecifications: z.array(specSectionSchema).max(25).optional().default([]),
+  extraSpecifications: extraSpecsSchema.optional(),
+  specificationsStatus: z.enum(SPECIFICATION_STATUSES).optional().default("pending_confirmation"),
+  specificationsSourceNote: z.string().trim().max(500).optional().default("").transform(stripHtmlTags),
+  isDetailsComplete: z.boolean().optional().default(false),
+  isPreviewListing: z.boolean().optional().default(false),
   reraNumber: z.string().trim().max(80).optional().default(""),
   videoUrl: safeHttpUrlSchema,
   isFeatured: z.boolean().optional().default(false),
@@ -139,26 +170,38 @@ const propertyBaseSchema = z.object({
 });
 
 export const propertyBodySchema = propertyBaseSchema.superRefine((data, ctx) => {
-  if (data.listingPurpose === "sale" && data.price <= 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["price"],
-      message: "Property price must be greater than zero for sale listings.",
-    });
-  }
-  if (data.listingPurpose === "rent" && data.monthlyRent <= 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["monthlyRent"],
-      message: "Monthly rent must be greater than zero for rental listings.",
-    });
-  }
-  if (data.carpetArea <= 0 && data.builtUpArea <= 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["carpetArea"],
-      message: "Property carpet area or built-up area must be greater than zero.",
-    });
+  const isStrictConfirmed =
+    !data.isPreviewListing && data.listingPurpose !== "unassigned";
+
+  if (isStrictConfirmed) {
+    if (data.listingPurpose === "sale" && data.price <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["price"],
+        message: "Property price must be greater than zero for confirmed sale listings.",
+      });
+    }
+    if (data.listingPurpose === "rent" && data.monthlyRent <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["monthlyRent"],
+        message: "Monthly rent must be greater than zero for confirmed rental listings.",
+      });
+    }
+    if (data.carpetArea <= 0 && data.builtUpArea <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["carpetArea"],
+        message: "Property carpet area or built-up area must be greater than zero.",
+      });
+    }
+    if (data.publicationStatus === "published" && (!data.city || data.city.length < 2)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["city"],
+        message: "City is required for confirmed published listings.",
+      });
+    }
   }
   if (
     data.floorNumber !== null &&
@@ -178,26 +221,23 @@ export const propertyBodySchema = propertyBaseSchema.superRefine((data, ctx) => 
 export const updatePropertySchema = propertyBaseSchema
   .partial()
   .superRefine((data, ctx) => {
-    if (
-      data.listingPurpose === "sale" &&
-      data.price !== undefined &&
-      data.price <= 0
-    ) {
+    const isStrictConfirmed =
+      data.publicationStatus !== "draft" &&
+      data.isPreviewListing !== true &&
+      data.listingPurpose !== "unassigned";
+
+    if (isStrictConfirmed && data.listingPurpose === "sale" && data.price !== undefined && data.price <= 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["price"],
-        message: "Property price must be greater than zero for sale listings.",
+        message: "Property price must be greater than zero for confirmed sale listings.",
       });
     }
-    if (
-      data.listingPurpose === "rent" &&
-      data.monthlyRent !== undefined &&
-      data.monthlyRent <= 0
-    ) {
+    if (isStrictConfirmed && data.listingPurpose === "rent" && data.monthlyRent !== undefined && data.monthlyRent <= 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["monthlyRent"],
-        message: "Monthly rent must be greater than zero for rental listings.",
+        message: "Monthly rent must be greater than zero for confirmed rental listings.",
       });
     }
     if (
@@ -214,6 +254,13 @@ export const updatePropertySchema = propertyBaseSchema
       });
     }
   });
+
+export const updatePropertyImageMetaSchema = z.object({
+  caption: z.string().trim().max(300).optional().transform((v) => (v === undefined ? undefined : stripHtmlTags(v))),
+  label: z.string().trim().max(120).optional().transform((v) => (v === undefined ? undefined : stripHtmlTags(v))),
+  roomTag: z.enum(ROOM_TAGS).optional(),
+  isRepresentative: z.boolean().optional(),
+});
 
 export const updatePropertyStatusSchema = z.object({
   availabilityStatus: z.enum(Object.values(AVAILABILITY_STATUSES)),

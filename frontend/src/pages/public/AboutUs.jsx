@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Award, Building2, ShieldCheck } from "lucide-react";
+import { DirectContactStrip } from "../../components/common/ContactLinks";
 import { RevealSection } from "../../components/common/MotionPrimitives";
 import PageHeroBanner from "../../components/website/PageHeroBanner";
 import { useSettings } from "../../context/SettingsContext";
@@ -80,6 +81,7 @@ export default function AboutUs() {
             </Link>
           </div>
         </RevealSection>
+        <DirectContactStrip heading="Connect with Coxora Estates" />
       </div>
     </div>
   );
