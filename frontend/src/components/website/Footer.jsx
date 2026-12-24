@@ -136,9 +136,9 @@ export default function Footer() {
               </a>
             </li>
             {settings.supportEmail && (
-              <li className="flex items-center gap-2.5">
+              <li className="flex min-w-0 items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-gold" />
-                <a href={`mailto:${settings.supportEmail}`} className="hover:text-gold">
+                <a href={`mailto:${settings.supportEmail}`} className="break-all hover:text-gold">
                   {settings.supportEmail}
                 </a>
               </li>

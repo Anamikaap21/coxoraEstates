@@ -126,13 +126,13 @@ export default function VerifyDocuments() {
             <iframe
               src={previewUrl}
               title="Document preview"
-              className="h-[520px] w-full rounded-xl border border-beige"
+              className="h-[340px] w-full rounded-xl border border-beige sm:h-[520px]"
             />
           ) : (
             <img
               src={previewUrl}
               alt={doc.title}
-              className="mx-auto max-h-[520px] rounded-xl object-contain"
+              className="mx-auto max-h-[340px] w-full rounded-xl object-contain sm:max-h-[520px]"
             />
           )}
         </div>

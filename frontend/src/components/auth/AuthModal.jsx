@@ -45,7 +45,7 @@ export default function AuthModal() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/75 p-2.5 backdrop-blur-sm sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={mode === "signup" ? "Create Customer Account" : "Sign In"}
@@ -98,10 +98,10 @@ export default function AuthModal() {
 
             {/* Right Form Panel (sticky header + independently scrollable form body) */}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-              <div className="shrink-0 border-b border-beige bg-white px-5 pt-5 pb-4 sm:px-6 md:px-7">
+              <div className="shrink-0 border-b border-beige bg-white px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4 md:px-7">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-heading text-2xl font-bold text-charcoal">
+                  <div className="min-w-0">
+                    <h2 className="font-heading text-xl font-bold text-charcoal sm:text-2xl">
                       {mode === "signup"
                         ? "Create Your Account"
                         : "Welcome Back"}
@@ -152,7 +152,7 @@ export default function AuthModal() {
 
               <div
                 data-modal-scroll="true"
-                className="cx-modal-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 sm:px-6 md:px-7"
+                className="cx-modal-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5 md:px-7"
               >
                 {mode === "login" ? (
                   <LoginForm

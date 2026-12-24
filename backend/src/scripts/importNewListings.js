@@ -1,38 +1,11 @@
-import crypto from "crypto";
-import fs from "fs/promises";
 import mongoose from "mongoose";
-import path from "path";
-import sharp from "sharp";
-import { fileURLToPath } from "url";
 import connectDB from "../config/database.js";
-import { ensureStorageDirectories, STORAGE_PATHS } from "../config/storage.js";
 import { PUBLICATION_STATUSES, AVAILABILITY_STATUSES, LISTING_PURPOSES } from "../constants/propertyStatus.js";
 import { ROLES } from "../constants/roles.js";
 import Category from "../models/Category.js";
 import Property from "../models/Property.js";
 import User from "../models/User.js";
 import { generateReadableId } from "../utils/generateId.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const DEFAULT_UPLOAD_DIR =
-  "C:/Users/aman5/.gemini/antigravity/brain/3716488a-5172-42cf-90ae-467af4c43bc8/.user_uploaded";
-
-const SOURCE_IMAGES = {
-  exterior_main: "media_1798111674651_3ebcbd92.jpg",
-  setA_living: "media_1798111621822_e9e70551.jpg",
-  setA_bedroom: "media_1798111633749_915e4eae.jpg",
-  setA_kitchen: "media_1798111644481_d0d22dc1.jpg",
-  setA_bathroom: "media_1798111651866_883b2fc2.jpg",
-  setA_balcony: "media_1798111665450_9443011a.jpg",
-  setB_living_entrance: "media_1798111684394_4f9fc015.jpg",
-  setB_living_tv: "media_1798111695296_ea3163c7.jpg",
-  setB_bedroom: "media_1798111704362_451fc401.jpg",
-  setB_kitchen: "media_1798111718886_4df306d4.jpg",
-  setB_bathroom: "media_1798111727905_7ed274ab.jpg",
-  setB_balcony: "media_1798111735840_b22ff9d4.jpg",
-};
 
 const BROCHURE_TECH_SPECS = [
   {
@@ -173,29 +146,52 @@ const cloneExtraSpecs = () => ({
   note: EXTRA_SPECS.note,
 });
 
-const copyOptimizedImage = async (sourceDir, sourceFilename, slugPrefix, roomTag) => {
-  ensureStorageDirectories();
-  const srcPath = path.join(sourceDir, sourceFilename);
-  const rawBuffer = await fs.readFile(srcPath);
+const PUBLIC_IMAGE_FILES = {
+  "home-1": {
+    exterior_main: "/images/properties/home-1/cover.webp",
+    setB_living_entrance: "/images/properties/home-1/living-room-entrance.webp",
+    setB_living_tv: "/images/properties/home-1/living-room-tv-unit.webp",
+    setB_bedroom: "/images/properties/home-1/bedroom.webp",
+    setB_kitchen: "/images/properties/home-1/kitchen.webp",
+    setB_balcony: "/images/properties/home-1/balcony.webp",
+    setB_bathroom: "/images/properties/home-1/bathroom.webp",
+  },
+  "home-2": {
+    exterior_main: "/images/properties/home-2/cover.webp",
+    setA_living: "/images/properties/home-2/living-room.webp",
+    setA_bedroom: "/images/properties/home-2/master-bedroom.webp",
+    setA_kitchen: "/images/properties/home-2/kitchen.webp",
+    setA_bathroom: "/images/properties/home-2/bathroom.webp",
+    setA_balcony: "/images/properties/home-2/balcony.webp",
+  },
+  "home-3": {
+    exterior_main: "/images/properties/home-3/cover.webp",
+    setB_kitchen: "/images/properties/home-3/kitchen.webp",
+    setB_bathroom: "/images/properties/home-3/bathroom.webp",
+    setB_living_entrance: "/images/properties/home-3/living-room.webp",
+    setB_living_tv: "/images/properties/home-3/living-room-tv-wall.webp",
+    setB_bedroom: "/images/properties/home-3/master-bedroom.webp",
+    setB_balcony: "/images/properties/home-3/balcony.webp",
+  },
+  "home-4": {
+    exterior_main: "/images/properties/home-4/cover.webp",
+    setB_kitchen: "/images/properties/home-4/kitchen.webp",
+    setB_bathroom: "/images/properties/home-4/bathroom.webp",
+    setB_living_entrance: "/images/properties/home-4/living-room.webp",
+    setB_living_tv: "/images/properties/home-4/living-room-tv-wall.webp",
+    setB_bedroom: "/images/properties/home-4/master-bedroom.webp",
+    setB_balcony: "/images/properties/home-4/balcony.webp",
+  },
+};
 
-  const optimizedBuffer = await sharp(rawBuffer)
-    .rotate()
-    .resize({
-      width: 1600,
-      height: 1200,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .webp({ quality: 84 })
-    .toBuffer();
-
-  const outFilename = `${slugPrefix}-${roomTag}-${crypto.randomBytes(6).toString("hex")}.webp`;
-  const outPath = path.join(STORAGE_PATHS.properties, outFilename);
-  await fs.writeFile(outPath, optimizedBuffer);
-
+const resolvePublicImage = (slug, srcKey) => {
+  const mappedUrl = PUBLIC_IMAGE_FILES[slug]?.[srcKey];
+  if (!mappedUrl) {
+    throw new Error(`No permanent public image mapping for ${slug}/${srcKey}`);
+  }
   return {
-    url: `/uploads/properties/${outFilename}`,
-    publicId: outFilename,
+    url: mappedUrl,
+    publicId: "",
     provider: "local",
   };
 };
@@ -712,11 +708,6 @@ const PROPERTY_DEFS = [
 ];
 
 async function run() {
-  const sourceDirArg = process.argv.find((a) => a.startsWith("--images-dir="));
-  const sourceDir = sourceDirArg
-    ? sourceDirArg.slice("--images-dir=".length)
-    : DEFAULT_UPLOAD_DIR;
-
   await connectDB();
 
   const category =
@@ -750,15 +741,9 @@ async function run() {
     const propertyImages = [];
     for (let i = 0; i < def.images.length; i += 1) {
       const imgDef = def.images[i];
-      const srcFilename = SOURCE_IMAGES[imgDef.src];
-      const uploaded = await copyOptimizedImage(
-        sourceDir,
-        srcFilename,
-        def.slug,
-        imgDef.roomTag
-      );
+      const publicImg = resolvePublicImage(def.slug, imgDef.src);
       propertyImages.push({
-        ...uploaded,
+        ...publicImg,
         isCover: imgDef.isCover,
         order: i,
         caption: imgDef.caption,

@@ -69,8 +69,8 @@ export default function PropertySearch({ categories = [] }) {
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-4">
+        <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative sm:col-span-2 lg:col-span-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-dark" />
             <input
               type="text"
@@ -81,7 +81,7 @@ export default function PropertySearch({ categories = [] }) {
             />
           </div>
 
-          <div className="relative md:col-span-3">
+          <div className="relative lg:col-span-3">
             <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-dark" />
             <input
               type="text"
@@ -92,7 +92,7 @@ export default function PropertySearch({ categories = [] }) {
             />
           </div>
 
-          <div className="md:col-span-2">
+          <div className="lg:col-span-2">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -108,7 +108,7 @@ export default function PropertySearch({ categories = [] }) {
             </select>
           </div>
 
-          <div className="md:col-span-2">
+          <div className="lg:col-span-2">
             <input
               type="number"
               min="0"
@@ -120,10 +120,10 @@ export default function PropertySearch({ categories = [] }) {
             />
           </div>
 
-          <div className="md:col-span-1">
+          <div className="sm:col-span-2 lg:col-span-1">
             <button
               type="submit"
-              className="flex h-full w-full items-center justify-center rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold text-charcoal transition hover:bg-gold-muted"
+              className="flex h-full min-h-[42px] w-full items-center justify-center rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold text-charcoal transition hover:bg-gold-muted"
             >
               Find
             </button>

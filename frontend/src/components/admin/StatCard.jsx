@@ -15,13 +15,13 @@ export default function StatCard({
   const isNumeric = typeof value === "number" && !Number.isNaN(value);
 
   return (
-    <div className="rounded-2xl border border-beige bg-white p-5 shadow-sm transition hover:border-gold/70 hover:shadow-md">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+    <div className="min-w-0 rounded-2xl border border-beige bg-white p-4 shadow-sm transition hover:border-gold/70 hover:shadow-md sm:p-5">
+      <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 sm:text-xs">
             {title}
           </p>
-          <p className="mt-2 font-heading text-2xl font-bold text-charcoal sm:text-3xl">
+          <p className="mt-1.5 break-words font-heading text-xl font-bold text-charcoal sm:mt-2 sm:text-3xl">
             {isNumeric ? <AnimatedCounter value={value} /> : value ?? 0}
           </p>
           {subtitle && (
@@ -29,8 +29,8 @@ export default function StatCard({
           )}
         </div>
         {Icon && (
-          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${accentBg}`}>
-            <Icon className="h-5 w-5" />
+          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${accentBg}`}>
+            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
         )}
       </div>

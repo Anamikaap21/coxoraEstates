@@ -109,7 +109,7 @@ export default function AuthLayout() {
             </span>
           </Link>
 
-          <div className="rounded-2xl border border-beige bg-white p-6 shadow-luxury sm:p-8">
+          <div className="min-w-0 rounded-2xl border border-beige bg-white p-5 shadow-luxury sm:p-8">
             <Outlet />
           </div>
         </div>

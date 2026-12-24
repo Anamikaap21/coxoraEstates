@@ -92,7 +92,7 @@ export default function HeroSection({ categories = [], banners = [] }) {
   const goNext = () => setCurrentIndex((prev) => (prev + 1) % slides.length);
 
   return (
-    <section className="relative flex min-h-[82vh] flex-col justify-end overflow-hidden bg-ivory pb-12 pt-20 text-charcoal sm:pb-16 sm:pt-28">
+    <section className="relative flex min-h-[72vh] flex-col justify-end overflow-hidden bg-ivory pb-10 pt-14 text-charcoal sm:min-h-[82vh] sm:pb-16 sm:pt-24">
       <AnimatePresence mode="sync">
         <motion.div
           key={activeSlide.imageUrl + currentIndex}
@@ -136,7 +136,7 @@ export default function HeroSection({ categories = [], banners = [] }) {
             initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.08 }}
-            className="mt-5 font-heading text-3xl font-bold leading-[1.12] text-charcoal sm:text-5xl lg:text-6xl"
+            className="mt-5 font-heading text-[1.75rem] font-bold leading-[1.14] text-charcoal sm:text-5xl lg:text-6xl"
           >
             {displayTitle}
           </motion.h1>
@@ -175,7 +175,7 @@ export default function HeroSection({ categories = [], banners = [] }) {
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 rounded-full border border-gold/30 bg-white/90 px-3 py-1.5 shadow-sm">
               {slides.map((_, idx) => (
                 <button

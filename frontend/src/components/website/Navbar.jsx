@@ -20,6 +20,7 @@ import logoImg from "../../assets/images/logo.jpg";
 import { useSettings } from "../../context/SettingsContext";
 import useAuth from "../../hooks/useAuth";
 import { resolveMediaUrl } from "../../utils/constants";
+import { acquireScrollLock, releaseScrollLock } from "../../utils/scrollLock";
 import {
   buildTelHref,
   buildWhatsAppUrl,
@@ -66,7 +67,8 @@ export default function Navbar() {
   }, [location.key, location.pathname, location.search, location.hash]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen) return undefined;
+    const lockToken = acquireScrollLock();
     const handleOutside = (e) => {
       if (headerRef.current && !headerRef.current.contains(e.target)) {
         setMobileOpen(false);
@@ -79,6 +81,7 @@ export default function Navbar() {
     document.addEventListener("touchstart", handleOutside, { passive: true });
     document.addEventListener("keydown", handleEscape);
     return () => {
+      releaseScrollLock(lockToken);
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("touchstart", handleOutside);
       document.removeEventListener("keydown", handleEscape);
@@ -148,19 +151,19 @@ export default function Navbar() {
         </div>
       </div>
 
-      <div className="cx-container flex h-20 items-center justify-between gap-4">
+      <div className="cx-container flex h-16 items-center justify-between gap-2 sm:h-20 sm:gap-4">
         {/* Brand Logo */}
-        <Link to="/" className="flex shrink-0 items-center gap-3">
+        <Link to="/" className="flex min-w-0 shrink items-center gap-2.5 sm:gap-3">
           <img
             src={logoSrc}
             alt="Coxora Estates Logo"
-            className="h-11 w-11 rounded-full border border-gold/60 object-cover shadow-sm"
+            className="h-9 w-9 shrink-0 rounded-full border border-gold/60 object-cover shadow-sm sm:h-11 sm:w-11"
           />
-          <div>
-            <span className="block font-heading text-lg font-bold tracking-wide text-charcoal sm:text-xl">
+          <div className="min-w-0">
+            <span className="block truncate font-heading text-base font-bold tracking-wide text-charcoal sm:text-xl">
               COXORA <span className="text-gold-dark">ESTATES</span>
             </span>
-            <span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-neutral-500">
+            <span className="block truncate text-[9px] font-medium uppercase tracking-[0.14em] text-neutral-500 sm:text-[10px] sm:tracking-[0.22em]">
               Luxury Real Estate
             </span>
           </div>
@@ -260,9 +263,9 @@ export default function Navbar() {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="overflow-hidden border-t border-beige bg-white lg:hidden"
+            className="overflow-hidden border-t border-beige bg-white shadow-lg lg:hidden"
           >
-            <div className="cx-container max-h-[calc(100vh-5rem)] space-y-4 overflow-y-auto py-5">
+            <div className="cx-container cx-modal-body max-h-[calc(100dvh-4.5rem)] space-y-4 overflow-y-auto py-5 sm:max-h-[calc(100dvh-7.25rem)]">
               {/* Public Navigation */}
               <div className="grid gap-1">
                 {NAV_LINKS.map((item) => (
@@ -346,7 +349,7 @@ export default function Navbar() {
                         {user?.email}
                       </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
                       {MOBILE_ACCOUNT_LINKS.map((item) => {
                         const Icon = item.icon;
                         const active =

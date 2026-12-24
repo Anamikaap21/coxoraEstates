@@ -350,7 +350,7 @@ export default function PropertyDetails() {
         </div>
 
         <div className="grid gap-8 lg:grid-cols-12">
-          <div className="space-y-8 lg:col-span-8">
+          <div className="min-w-0 space-y-8 lg:col-span-8">
             <PropertyGallery images={property.images} title={property.title} />
 
             <div className="rounded-2xl border border-beige bg-white p-6">
@@ -591,7 +591,7 @@ export default function PropertyDetails() {
             )}
           </div>
 
-          <aside className="space-y-6 lg:col-span-4">
+          <aside className="min-w-0 space-y-6 lg:col-span-4">
             <div className="sticky top-24 rounded-2xl border border-gold/50 bg-white p-6 shadow-luxury">
               <p className="text-xs font-semibold uppercase tracking-wider text-bronze">
                 {isUnassigned
@@ -728,11 +728,11 @@ export default function PropertyDetails() {
           data-modal-content="true"
           className="fixed inset-0 z-50 flex flex-col bg-black/92 p-4"
         >
-          <div className="flex items-center justify-between gap-4 pb-3 text-white">
-            <span className="font-heading text-lg font-semibold">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 text-white sm:gap-4">
+            <span className="min-w-0 break-words font-heading text-base font-semibold sm:text-lg">
               {property.title} — Floor Plan
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setFloorPlanZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))}

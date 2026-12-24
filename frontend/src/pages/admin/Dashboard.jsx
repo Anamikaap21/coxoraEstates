@@ -84,7 +84,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3.5 min-[380px]:grid-cols-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
         <StatCard title="Total Properties" value={s.totalProperties} icon={Building2} />
         <StatCard title="Published" value={s.publishedProperties} icon={Home} />
         <StatCard title="Available" value={s.availableProperties} icon={CheckCircle2} />
